@@ -22,3 +22,8 @@
 - [x] Add explicitly labelled local data questions to the existing workspace without redesigning it or modifying source files.
 - [x] Verify real CSV, Excel, and JSON uploads, charts, questions, unchanged bytes, malformed JSON, and mobile layout in an isolated browser test; signed-in `/workspace` remains unverified because no session can be minted.
 - [ ] Generative AI chat is blocked on a secure backend and an authorized AI provider; paid services were not enabled or called.
+
+## Phase 5: Analysis engine accuracy
+
+- [ ] Improve semantic validation, duplicate detection, binary outlier handling, Excel multi-sheet analysis, business comparisons, and trend aggregation.
+- [ ] Verify the completed fixes against `zyron_business_analysis_test.xlsx` and report only measured results.
