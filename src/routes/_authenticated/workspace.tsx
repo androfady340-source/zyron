@@ -1,0 +1,322 @@
+import { useRef, useState } from "react";
+import type { DragEvent, ReactNode } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
+import {
+  AlertTriangle, CheckCircle2, FileSpreadsheet, Lightbulb, Loader2, RotateCcw, Sparkles, Upload, XCircle,
+} from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import { ZyronShell } from "@/components/zyron-shell";
+import { DataQuestions } from "@/components/data-questions";
+import {
+  AnalysisError, detectFileKind, formatNumber, readAndAnalyze, type Cell, type FileAnalysis, type ParsedTable,
+} from "@/lib/file-analysis";
+
+export const Route = createFileRoute("/_authenticated/workspace")({
+  head: () => ({
+    meta: [
+      { title: "Analyze a File — ZYRON" },
+      { name: "description", content: "Upload a CSV, Excel or JSON file and see a full analysis on one page." },
+      { property: "og:title", content: "Analyze a File — ZYRON" },
+      { property: "og:description", content: "Upload a file and get clear numbers, charts, data problems and next steps." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: WorkspacePage,
+});
+
+type Status = "idle" | "ready" | "working" | "done" | "error";
+
+const steps = ["Reading and checking the file", "Analysis complete"];
+
+export function WorkspacePage() {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [status, setStatus] = useState<Status>("idle");
+  const [step, setStep] = useState(0);
+  const [error, setError] = useState("");
+  const [dragging, setDragging] = useState(false);
+  const [result, setResult] = useState<{ table: ParsedTable; analysis: FileAnalysis } | null>(null);
+
+  function pick(next: File | undefined) {
+    if (!next || status === "working") return;
+    setResult(null);
+    setFile(next);
+    const { kind, reason } = detectFileKind(next.name);
+    if (kind === "unsupported") { setError(reason ?? "This file type can't be analyzed."); setStatus("error"); }
+    else { setError(""); setStatus("ready"); }
+  }
+
+  async function analyze() {
+    if (!file || status === "working") return;
+    setStatus("working"); setError(""); setResult(null);
+    try {
+      setStep(0);
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      const out = await readAndAnalyze(file);
+      setStep(1);
+      setResult(out); setStatus("done");
+    } catch (e) {
+      setError(e instanceof AnalysisError ? e.message : "Something went wrong while reading this file. Please check the file and try again.");
+      setStatus("error");
+    }
+  }
+
+  function reset() {
+    setFile(null); setResult(null); setError(""); setStatus("idle");
+    if (inputRef.current) inputRef.current.value = "";
+  }
+
+  function onDrop(e: DragEvent) {
+    e.preventDefault(); setDragging(false);
+    pick(e.dataTransfer.files[0]);
+  }
+
+  return (
+    <ZyronShell>
+      <div className="mx-auto max-w-5xl space-y-6">
+        <div>
+          <h2 className="font-display text-2xl font-semibold sm:text-3xl">Analyze a file</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Upload a file, click Analyze File, and scroll down to see the results.</p>
+        </div>
+
+        <Card className="border-border/80 bg-card p-5 shadow-none sm:p-6">
+          <div
+            onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={onDrop}
+            className={`flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-4 py-10 text-center transition-colors ${dragging ? "border-electric bg-electric/10" : "border-border"}`}
+          >
+            <span className="grid size-12 place-items-center rounded-md border border-electric/30 bg-electric/10 text-electric"><Upload className="size-5" /></span>
+            <p className="text-sm font-medium">Drag a file here, or choose one</p>
+            <p className="text-xs text-muted-foreground">CSV, Excel (.xlsx) or JSON · up to 25 MB</p>
+            <input
+              ref={inputRef} type="file" className="sr-only" id="file-input" aria-label="Choose a file"
+              disabled={status === "working"}
+              accept=".csv,.tsv,.txt,.xlsx,.xls,.json,.pdf"
+              onChange={(e) => pick(e.target.files?.[0])}
+            />
+            <Button type="button" variant="outline" onClick={() => inputRef.current?.click()} disabled={status === "working"}>Choose file</Button>
+          </div>
+
+          {file && (
+            <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md border border-border/70 px-4 py-3 sm:flex">
+              <div className="flex min-w-0 items-center gap-3 sm:flex-1">
+                <FileSpreadsheet className="size-5 shrink-0 text-electric" />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{file.name}</p>
+                  <p className="text-xs text-muted-foreground">{sizeLabel(file.size)}</p>
+                </div>
+              </div>
+              <Button type="button" variant="ghost" size="sm" onClick={reset} disabled={status === "working"}><RotateCcw className="size-4" /> Clear</Button>
+            </div>
+          )}
+
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <Button type="button" className="bg-electric text-primary-foreground hover:bg-electric/90" onClick={analyze} disabled={!file || status === "working" || (status === "error" && detectFileKind(file.name).kind === "unsupported")}>
+              {status === "working" ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+              {status === "working" ? "Analyzing…" : "Analyze File"}
+            </Button>
+            <p className="text-xs text-muted-foreground">Your file stays on your device. It is not uploaded or changed.</p>
+          </div>
+
+          {status === "working" && (
+            <div className="mt-5 space-y-2" role="status">
+              <p className="text-xs text-muted-foreground">{steps[step]}…</p>
+            </div>
+          )}
+          {status === "error" && error && (
+            <div role="alert" className="mt-5 flex items-start gap-3 rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm">
+              <XCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
+              <div><p className="font-medium">We couldn't analyze this file</p><p className="mt-1 text-muted-foreground">{error}</p></div>
+            </div>
+          )}
+        </Card>
+
+        {status === "idle" && (
+          <p className="py-6 text-center text-sm text-muted-foreground">No file yet. Your results will appear here.</p>
+        )}
+
+        {result && file && <Results file={file} table={result.table} a={result.analysis} />}
+      </div>
+    </ZyronShell>
+  );
+}
+
+function sizeLabel(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function Section({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={`sec-${n}`} className="space-y-3">
+      <h3 id={`sec-${n}`} className="flex items-center gap-3 text-base font-semibold">
+        <span className="grid size-6 place-items-center rounded-full bg-electric/15 text-xs text-electric">{n}</span>{title}
+      </h3>
+      <Card className="border-border/80 bg-card p-4 shadow-none sm:p-5">{children}</Card>
+    </section>
+  );
+}
+
+function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div className="min-w-0 rounded-md border border-border/70 p-3">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-1 truncate font-display text-xl font-semibold">{value}</p>
+      {note && <p className="mt-0.5 truncate text-xs text-muted-foreground">{note}</p>}
+    </div>
+  );
+}
+
+const showCell = (c: Cell) => (c === null ? "—" : c instanceof Date ? c.toISOString().slice(0, 10) : String(c));
+const trendConfig = { value: { label: "Total", color: "var(--color-electric)" } } satisfies ChartConfig;
+const barConfig = { count: { label: "Rows", color: "var(--color-cyan)" } } satisfies ChartConfig;
+
+function Results({ file, table, a }: { file: File; table: ParsedTable; a: FileAnalysis }) {
+  const numeric = a.columns.filter((c) => c.type === "number");
+  const filledPct = a.totalCells ? Math.round(((a.totalCells - a.missingCells) / a.totalCells) * 100) : 0;
+
+  return (
+    <div className="space-y-8 pb-10" data-testid="analysis-results">
+      <div role="status" className="flex items-center gap-2 rounded-md border border-positive/30 bg-positive/10 px-4 py-3 text-sm text-positive">
+        <CheckCircle2 className="size-4" /> Analysis complete. All results below come from your file.
+      </div>
+
+      <Section n={1} title="File overview">
+        <div className="grid gap-3 sm:grid-cols-4">
+          <Stat label="File name" value={file.name} />
+          <Stat label="Type" value={file.name.split(".").pop()?.toUpperCase() ?? "—"} />
+          <Stat label="Size" value={sizeLabel(file.size)} />
+          <Stat label="Rows × columns" value={`${a.rowCount.toLocaleString()} × ${a.columnCount}`} />
+        </div>
+        {table.sheetNote && <p className="mt-3 text-xs text-muted-foreground">{table.sheetNote}</p>}
+      </Section>
+
+      <Section n={2} title="Data summary">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px] text-left text-sm">
+            <thead className="text-xs text-muted-foreground"><tr><th className="py-2 pr-3 font-medium">Column</th><th className="py-2 pr-3 font-medium">Type</th><th className="py-2 pr-3 font-medium">Filled</th><th className="py-2 pr-3 font-medium">Missing</th><th className="py-2 font-medium">Different values</th></tr></thead>
+            <tbody className="divide-y divide-border/60">
+              {a.columns.map((c) => (
+                <tr key={c.name}><td className="py-2 pr-3 font-medium">{c.name}</td><td className="py-2 pr-3"><Badge variant="outline">{c.type}</Badge></td><td className="py-2 pr-3">{c.filled.toLocaleString()}</td><td className={`py-2 pr-3 ${c.missing ? "text-warning" : ""}`}>{c.missing.toLocaleString()}</td><td className="py-2">{c.distinct.toLocaleString()}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mb-2 mt-5 text-xs font-medium text-muted-foreground">First {a.previewRows.length} rows</p>
+        <div className="overflow-x-auto rounded-md border border-border/70">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-muted/40"><tr>{table.headers.map((h) => <th key={h} className="whitespace-nowrap px-3 py-2 font-medium">{h}</th>)}</tr></thead>
+            <tbody className="divide-y divide-border/60">
+              {a.previewRows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className="max-w-[220px] truncate whitespace-nowrap px-3 py-2">{showCell(c)}</td>)}</tr>)}
+            </tbody>
+          </table>
+        </div>
+      </Section>
+
+      <Section n={3} title="Key numbers">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Stat label="Rows" value={a.rowCount.toLocaleString()} />
+          <Stat label="Number columns" value={String(numeric.length)} />
+          <Stat label="Cells filled in" value={`${filledPct}%`} note={`${a.missingCells.toLocaleString()} empty cells`} />
+        </div>
+        {numeric.length > 0 ? (
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {numeric.map((c) => (
+              <div key={c.name} className="rounded-md border border-border/70 p-3">
+                <p className="truncate text-sm font-medium">{c.name}</p>
+                <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                  <dt className="text-muted-foreground">Total</dt><dd className="break-words text-right">{c.sum === undefined ? "—" : formatNumber(c.sum)}</dd>
+                  <dt className="text-muted-foreground">Average</dt><dd className="break-words text-right">{c.average === undefined ? "—" : formatNumber(c.average)}</dd>
+                  <dt className="text-muted-foreground">Median</dt><dd className="break-words text-right">{c.median === undefined ? "—" : formatNumber(c.median)}</dd>
+                  <dt className="text-muted-foreground">Lowest</dt><dd className="break-words text-right">{c.min === undefined ? "—" : formatNumber(c.min)}</dd>
+                  <dt className="text-muted-foreground">Highest</dt><dd className="break-words text-right">{c.max === undefined ? "—" : formatNumber(c.max)}</dd>
+                  <dt className="text-muted-foreground">Std. deviation</dt><dd className="break-words text-right">{c.standardDeviation === undefined ? "—" : formatNumber(c.standardDeviation)}</dd>
+                  <dt className="text-muted-foreground">Numeric values</dt><dd className="text-right">{c.numericCount}</dd>
+                  <dt className="text-muted-foreground">Unusual values</dt><dd className="text-right">{c.outliers ?? 0}</dd>
+                </dl>
+              </div>
+            ))}
+          </div>
+        ) : <p className="mt-4 text-sm text-muted-foreground">This file has no number columns, so there are no totals or averages.</p>}
+      </Section>
+
+      <Section n={4} title="Charts and trends">
+        {!a.trend && !a.categoryChart && <p className="text-sm text-muted-foreground">No chart could be made. A chart needs a date column with a number column, or a column with a few repeated labels.</p>}
+        <div className="space-y-6">
+          {a.trend && (
+            <div>
+              <p className="text-sm font-medium">Total “{a.trend.valueColumn}” over time</p>
+              <p className="text-xs text-muted-foreground">Grouped by “{a.trend.dateColumn}”</p>
+              <ChartContainer config={trendConfig} className="mt-3 aspect-auto h-[260px] w-full">
+                <LineChart data={a.trend.points} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                  <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5" />
+                  <XAxis dataKey="period" tickLine={false} axisLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} />
+                  <YAxis tickLine={false} axisLine={false} width={56} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} tickFormatter={(v: number) => formatNumber(v)} />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Line type="monotone" dataKey="value" stroke="var(--color-electric)" strokeWidth={2.5} dot={a.trend.points.length < 40} />
+                </LineChart>
+              </ChartContainer>
+            </div>
+          )}
+          {a.categoryChart && (
+            <div>
+              <p className="text-sm font-medium">Most common values in “{a.categoryChart.column}”</p>
+              <ChartContainer config={barConfig} className="mt-3 aspect-auto h-[260px] w-full">
+                <BarChart data={a.categoryChart.values} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                  <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5" />
+                  <XAxis dataKey="value" tickLine={false} axisLine={false} interval={0} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} />
+                  <YAxis tickLine={false} axisLine={false} width={40} allowDecimals={false} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Bar dataKey="count" fill="var(--color-cyan)" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ChartContainer>
+            </div>
+          )}
+        </div>
+      </Section>
+
+      <Section n={5} title="Data quality issues">
+        {a.issues.length === 0 ? (
+          <p className="flex items-center gap-2 text-sm text-positive"><CheckCircle2 className="size-4" /> No problems found.</p>
+        ) : (
+          <ul className="space-y-2">
+            {a.issues.map((i, k) => (
+              <li key={k} className="flex items-start gap-3 text-sm">
+                <AlertTriangle className={`mt-0.5 size-4 shrink-0 ${i.level === "high" ? "text-destructive" : i.level === "medium" ? "text-warning" : "text-muted-foreground"}`} />
+                <span><span className="mr-2 text-xs uppercase text-muted-foreground">{i.level}</span>{i.text}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
+      <Section n={6} title="Important findings">
+        <ul className="list-disc space-y-2 pl-5 text-sm">{a.findings.map((f, k) => <li key={k}>{f}</li>)}</ul>
+      </Section>
+
+      <Section n={7} title="Recommendations">
+        <ul className="space-y-2">{a.recommendations.map((r, k) => <li key={k} className="flex items-start gap-3 text-sm"><Lightbulb className="mt-0.5 size-4 shrink-0 text-violet" />{r}</li>)}</ul>
+        <p className="mt-4 text-xs text-muted-foreground">These tips come from simple checks on your file, not from AI.</p>
+      </Section>
+
+      <Section n={8} title="Correlations">
+        {a.correlations.length ? <ul className="space-y-2 text-sm">{a.correlations.map((c) => <li key={`${c.left}-${c.right}`} className="break-words">{c.left} ↔ {c.right}: <strong>{c.coefficient.toFixed(3)}</strong> · {c.pairs} complete pairs</li>)}</ul> : <p className="text-sm text-muted-foreground">No supported correlation: two varying numeric columns and three complete pairs are required.</p>}
+        <p className="mt-3 text-xs text-muted-foreground">Pearson correlation measures linear association, not cause and effect. Small samples are unreliable.</p>
+      </Section>
+      <Section n={9} title="Analysis limits">
+        <ul className="list-disc space-y-2 pl-5 text-xs text-muted-foreground">{a.limitations.map((limit) => <li key={limit}>{limit}</li>)}</ul>
+      </Section>
+      <Section n={10} title="Ask about your data">
+        <DataQuestions key={file.name + file.lastModified} analysis={a} />
+      </Section>
+    </div>
+  );
+}
