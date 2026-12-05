@@ -28,6 +28,29 @@ describe("Real file analysis", () => {
     expect(result.analysis.rowCount).toBe(8); expect(result.table.sheetNote).toBeDefined();
     expect(fixture('sales.xlsx').equals(before)).toBe(true);
   });
+  it("verifies multi-sheet analysis against the supplied 5,000-row workbook", async () => {
+    const bytes=fixture('zyron_business_analysis_test.xlsx');
+    const before=Buffer.from(bytes);
+    const file=new File([Uint8Array.from(bytes)], 'zyron_business_analysis_test.xlsx');
+    Object.defineProperty(file,'arrayBuffer',{value:async()=>Uint8Array.from(bytes).buffer});
+    const result=await readAndAnalyze(file);
+    const salesSheet=result.sheets.find((sheet)=>sheet.name==='Sales Data');
+    const id=salesSheet?.analysis.duplicateIdentifiers.find((item)=>item.column==='order_id');
+    const discount=salesSheet?.analysis.columns.find((column)=>column.name==='discount_percent');
+    const returned=salesSheet?.analysis.columns.find((column)=>column.name==='is_returned');
+    expect(result.sheets.map((sheet)=>sheet.name)).toEqual(['Sales Data','Read Me']);
+    expect(salesSheet?.analysis.rowCount).toBe(5000);
+    expect(salesSheet?.analysis.duplicateRows).toBe(0);
+    expect(id?.extraRows).toBe(1);
+    expect(discount?.invalid).toBe(1);
+    expect(returned?.binary).toBe(true);
+    expect(returned?.outliers).toBe(0);
+    expect(salesSheet?.analysis.comparisons.map((item)=>item.role).sort()).toEqual(['category','product','region','sales_channel']);
+    expect(salesSheet?.analysis.trend?.dateColumn).toBe('order_date');
+    expect(salesSheet?.analysis.trend?.grain).toBe('month');
+    expect(salesSheet?.analysis.trend?.points).toHaveLength(24);
+    expect(fixture('zyron_business_analysis_test.xlsx').equals(before)).toBe(true);
+  });
   it("flags measured IQR outliers without deleting them", () => {
     const a=analyzeTable(parseDelimited('revenue\n10\n10\n10\n10\n10\n100'));
     expect(a.columns[0]?.outliers).toBe(1);

@@ -360,7 +360,7 @@ export function analyzeTable(table: ParsedTable): FileAnalysis {
     if (c.invalid) {
       const kind = semanticKind(c.name);
       const detail = kind === "percent" ? "valid 0–100 percentages" : kind === "date" ? "valid dates" : "its detected or expected type";
-      issues.push({level:"medium",text:`“${c.name}” has ${c.invalid} values that do not match ${detail; they are excluded from calculations.`});
+      issues.push({level:"medium",text:`“${c.name}” has ${c.invalid} values that do not match ${detail}; they are excluded from calculations.`});
     }
     if (c.outliers) issues.push({level:"medium",text:`“${c.name}” has ${c.outliers} unusual values outside the 1.5×IQR range. These may be valid, not errors.`});
     if (c.type === "text" && !c.invalid && !isIdentifier(c.name) && rows.filter((r)=>asNumber(r[headers.indexOf(c.name)])!==null).length/Math.max(c.filled,1)>=0.5)
