@@ -33,7 +33,7 @@ use the editor.
 - Landing globe is vanilla three.js in `src/components/zyron/globe.tsx`, lazy-loaded behind `<ClientOnly>` and kept inside the hero section, scrolling away with it (never faded or shrunk on scroll, per user); colors are read from CSS tokens at runtime so the palette stays in `src/styles.css`.
 - GSAP + ScrollTrigger are dynamically imported inside effects and skipped under `prefers-reduced-motion`, keeping SSR clean and motion optional.
 - Dashboard pages get only a light CSS page-in animation keyed on pathname in `ZyronShell`, to keep the workspace fast and usable.
-- Workspace interaction state stays in the `/workspace` page for session-only demo behavior without adding persistence infrastructure.
+- Workspace demo interaction state stays in `/workspace`; saved analysis history is persisted as per-user rows in the connected Supabase project.
 - Landing preview charts live in `src/components/zyron-charts.tsx` and reuse the shared chart components and sample data, keeping imports resolvable and visual styling token-based.
-- File analysis uses Papa Parse and simple-statistics locally; original files and raw rows never leave the browser, preventing unapproved data disclosure or inference costs.
+- File analysis uses Papa Parse and simple-statistics locally; history stores computed results only, never uploaded files, original bytes, or raw preview rows. History access uses the existing browser Supabase client so database RLS remains authoritative, with no service-role key in the client.
 - Data questions are explicitly labelled deterministic calculations until a secure authorized AI connection exists; unsupported intents must return a limitation rather than simulated AI output.
