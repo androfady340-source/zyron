@@ -14,6 +14,46 @@ export type Database = {
   }
   public: {
     Tables: {
+      analyses: {
+        Row: {
+          analysis_results: NonNullable<Json>
+          charts: NonNullable<Json>
+          created_at: string
+          file_name: string
+          file_type: string | null
+          findings: NonNullable<Json>
+          id: string
+          recommendations: NonNullable<Json>
+          row_count: number | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          analysis_results?: NonNullable<Json>
+          charts?: NonNullable<Json>
+          created_at?: string
+          file_name: string
+          file_type?: string | null
+          findings?: NonNullable<Json>
+          id?: string
+          recommendations?: NonNullable<Json>
+          row_count?: number | null
+          user_id: string
+        }
+        Update: {
+          analysis_results?: NonNullable<Json>
+          charts?: NonNullable<Json>
+          created_at?: string
+          file_name?: string
+          file_type?: string | null
+          findings?: NonNullable<Json>
+          id?: string
+          recommendations?: NonNullable<Json>
+          row_count?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
