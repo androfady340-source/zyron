@@ -28,10 +28,11 @@
 - [x] Improve semantic validation, duplicate detection, binary outlier handling, Excel multi-sheet analysis, business comparisons, and trend aggregation.
 - [x] Verify the completed fixes against `zyron_business_analysis_test.xlsx` and report only measured results.
 
-## Active request: Cross-sheet analysis and platform subscriptions
+## Active request: Production readiness (approved)
 
-- [ ] Add validated cross-sheet relationship detection, joins, and Arabic/English deterministic questions.
-- [ ] Finish owner-scoped analysis saving, paginated history, reopening, and confirmed deletion using the existing `analyses` table and RLS.
-- [ ] Add secure platform-owner provisioning, editable plans, subscriptions, trials, manual payments, audit records, and owner dashboard.
-- [ ] Clean up only the requested homepage navigation and call-to-action styling.
-- [ ] Run the available analysis, history, subscription, authorization, security, and responsive checks; report any untestable account flows.
+- [ ] Add validated cross-sheet intelligence, financial semantics, and Arabic/English deterministic questions.
+- [ ] Complete per-user analysis history with saving status, pagination, reopening, and confirmed deletion; keep existing table and RLS unchanged.
+- [ ] Add server-authorized plans, usage, trials, subscriptions, manual payments, audit records, and Platform Owner dashboard.
+- [ ] Preserve sign-in while applying requested homepage navigation and CTA updates; document required Supabase Auth configuration.
+- [ ] Run real-workbook, focused, security, and responsive checks; report untestable account flows and manual provisioning steps.
+- [ ] Do not publish.

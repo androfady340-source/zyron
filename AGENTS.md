@@ -37,3 +37,5 @@ use the editor.
 - Landing preview charts live in `src/components/zyron-charts.tsx` and reuse the shared chart components and sample data, keeping imports resolvable and visual styling token-based.
 - File analysis uses Papa Parse and simple-statistics locally; history stores computed results only, never uploaded files, original bytes, or raw preview rows. History access uses the existing browser Supabase client so database RLS remains authoritative, with no service-role key in the client.
 - Data questions are explicitly labelled deterministic calculations until a secure authorized AI connection exists; unsupported intents must return a limitation rather than simulated AI output.
+- Privileged platform actions belong in TanStack server functions; verify the signed-in user and database role before loading the service-role client so privileged credentials never enter the browser graph.
+- Payment approval, subscription status, plan pricing, and usage enforcement are decided server-side; clients submit requests and display returned state, never assert privileged outcomes.
