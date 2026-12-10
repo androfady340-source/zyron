@@ -424,7 +424,7 @@ function Results({
         <ul className="list-disc space-y-2 pl-5 text-xs text-muted-foreground">{a.limitations.map((limit) => <li key={limit}>{limit}</li>)}</ul>
       </Section>
       <Section n={10} title="Ask about your data">
-        <DataQuestions key={file.name + file.lastModified} analysis={a} />
+        <DataQuestions key={file.name + file.lastModified} analysis={a} sheets={sheets} />
       </Section>
     </div>
   );
