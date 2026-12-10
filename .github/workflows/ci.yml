@@ -29,6 +29,9 @@ jobs:
       - name: Unit tests
         run: bun run test
 
+      - name: TypeScript check
+        run: bun run typecheck
+
       - name: Production build (Vercel preset)
         run: bun run build
         env:
