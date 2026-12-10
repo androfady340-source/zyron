@@ -47,9 +47,7 @@ export function DataQuestions({ analysis, sheets = [] }: { analysis: FileAnalysi
     const local = crossSheet.supported ? crossSheet : answerDataQuestion(prompt, analysis);
 
     if (aiEnabled) {
-      const dataset = sheets.length > 1
-        ? { sheets: sheets.slice(0, 12).map((sheet) => ({ name: sheet.name, ...compactAnalysis(sheet.analysis), sampleRows: sampleRows(sheet.table.rows, 18) })) }
-        : compactAnalysis(analysis);
+      const dataset = { sheets: sheets.slice(0, 12).map((sheet) => ({ name: sheet.name, ...compactAnalysis(sheet.analysis), sampleRows: sampleRows(sheet.table.rows, 18) })) };
       const { data, error } = await supabase.functions.invoke("zyron-ai-analyst", { body: { question: prompt, dataset } });
       if (!error && typeof data?.answer === "string") {
         setMessages((previous) => [...previous, { question: prompt, answer: data.answer, source: "ai" as const }].slice(-20));
