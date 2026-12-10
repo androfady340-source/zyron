@@ -7,9 +7,9 @@ export interface SheetRelationship {
   rightColumn: string;
   leftRows: number;
   rightRows: number;
-  matchedRows: number;
-  unmatchedLeftRows: number;
-  unmatchedRightRows: number;
+  matchedKeys: number;
+  unmatchedLeftKeys: number;
+  unmatchedRightKeys: number;
   duplicateLeftKeys: number;
   duplicateRightKeys: number;
   validated: boolean;
@@ -86,9 +86,9 @@ export function analyzeSheetRelationships(sheets: AnalyzedSheet[]): SheetRelatio
         relationships.push({
           leftSheet: left.name, rightSheet: right.name, leftColumn, rightColumn,
           leftRows: left.table.rows.length, rightRows: right.table.rows.length,
-          matchedRows: matched, unmatchedLeftRows: unmatchedLeft, unmatchedRightRows: unmatchedRight,
+          matchedKeys: matched, unmatchedLeftKeys: unmatchedLeft, unmatchedRightKeys: unmatchedRight,
           duplicateLeftKeys, duplicateRightKeys,
-          validated: matched > 0 && unmatchedLeft === 0 && unmatchedRight === 0 && duplicateLeftKeys === 0,
+          validated: matched > 0 && unmatchedLeft === 0 && unmatchedRight === 0 && duplicateLeftKeys === 0 && duplicateRightKeys === 0,
         });
       }
     }
