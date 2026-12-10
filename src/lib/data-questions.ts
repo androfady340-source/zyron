@@ -91,7 +91,7 @@ export function answerCrossSheetQuestion(question: string, sheets: AnalyzedSheet
   if (!wantsAggregate && !wantsHigh && !wantsLow) return { supported: false, text: "Supported cross-sheet questions must request a total, highest group, or lowest group." };
   const measureIntent = /(outstanding|receivable|balance due|unpaid|amount due|مستحق|متبقي|غير مدفوع|رصيد مستحق)/.test(q) ? "outstanding"
     : /(collected|payments received|paid amount|payment|collection|تحصيل|مدفوعات|المدفوع|المحصل)/.test(q) ? "collected"
-    : /(credit limit|حد ائتمان|حد ائتماني)/.test(q) ? "credit"
+    : /(credit limit|حد\\s+(?:ال)?ائتمان(?:ي)?)/.test(q) ? "credit"
     : /(transaction value|transaction amount|transaction total|قيمة المعاملة|قيمة العملية|قيمة الصفقة)/.test(q) ? "transaction"
     : /(gross|اجمالية|الاجمالية)/.test(q) ? "gross_revenue"
     : /(net|صافية|الصافية)/.test(q) ? "net_revenue"
