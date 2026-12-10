@@ -62,3 +62,34 @@ describe("Financial measure semantics", () => {
     expect(result.supported).toBe(false);
   });
 });
+
+describe("Financial measure semantics", () => {
+  const makeSheets = (measure: string) => [
+    sheet("customers", ["customer_id", "country"], [["1", "Egypt"], ["2", "Germany"]]),
+    sheet("transactions", ["customer_id", measure], [["1", 120], ["2", 80]]),
+  ];
+  it("does not relabel generic transaction amounts as revenue", () => {
+    const result = answerCrossSheetQuestion("total revenue by country", makeSheets("transaction_amount"));
+    expect(result.supported).toBe(false);
+  });
+  it("answers collected payments separately from revenue", () => {
+    const result = answerCrossSheetQuestion("total collected payments by country", makeSheets("payment_amount"));
+    expect(result.supported).toBe(true);
+    expect(result.text).toContain("200");
+  });
+  it("answers outstanding balances separately from collected payments", () => {
+    const result = answerCrossSheetQuestion("total outstanding balance by country", makeSheets("outstanding_balance"));
+    expect(result.supported).toBe(true);
+    expect(result.text).toContain("200");
+  });
+  it("answers credit limits only from a credit limit column", () => {
+    const result = answerCrossSheetQuestion("total credit limit by country", makeSheets("credit_limit"));
+    expect(result.supported).toBe(true);
+    expect(result.text).toContain("200");
+  });
+  it("answers transaction value only from an explicitly named transaction value column", () => {
+    const result = answerCrossSheetQuestion("total transaction value by country", makeSheets("transaction_value"));
+    expect(result.supported).toBe(true);
+    expect(result.text).toContain("200");
+  });
+});
