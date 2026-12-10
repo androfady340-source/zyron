@@ -12,7 +12,7 @@
 
 ## Next steps
 
-- [ ] Save each analysis to the signed-in account so past reports can be reopened; the workspace tables and per-account workspace already exist.
+- [x] Save each analysis to the signed-in account; reopen saved computed reports, paginate history, and delete with confirmation. Source files and raw preview rows are never persisted.
 - [x] Remove only the internal Dashboard, AI analyst, and Reports navigation links that bounce back to analysis, and internal demo labels; preserve the homepage, rotating globe, and “Every signal, one orbit” sections unchanged.
 - [ ] Publish the current experience to a shareable link.
 
@@ -30,7 +30,7 @@
 
 ## Active request: Production readiness (approved)
 
-- [ ] Add validated cross-sheet intelligence, financial semantics, and Arabic/English deterministic questions.
+- [x] Add validated cross-sheet intelligence, identifier-safe many-to-one summaries, and Arabic/English deterministic questions for supported business dimensions.\n- [ ] Expand measure semantics for collected payments and outstanding balances; keep gross/net revenue distinct and never infer generic amounts.
 - [ ] Complete per-user analysis history with saving status, pagination, reopening, and confirmed deletion; keep existing table and RLS unchanged.
 - [ ] Add server-authorized plans, usage, trials, subscriptions, manual payments, audit records, and Platform Owner dashboard.
 - [ ] Preserve sign-in while applying requested homepage navigation and CTA updates; document required Supabase Auth configuration.
