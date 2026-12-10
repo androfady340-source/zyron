@@ -81,6 +81,8 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/workspace': typeof AuthenticatedWorkspaceRoute
+  '/billing': typeof AuthenticatedBillingRoute
+  '/owner': typeof AuthenticatedOwnerRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -99,7 +101,7 @@ export interface FileRouteTypes {
   fullPaths:
     '/' | '/auth' | '/analyst' | '/dashboard' | '/reports' | '/workspace' | '/billing' | '/owner'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/analyst' | '/dashboard' | '/reports' | '/workspace' | '/billing' | '/owner'
+  to: '/' | '/auth' | '/analyst' | '/dashboard' | '/reports' | '/workspace' | '/billing' | '/owner' | '/billing' | '/owner'
   id:
     | '__root__'
     | '/'
