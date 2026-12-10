@@ -93,8 +93,8 @@ export function answerCrossSheetQuestion(question: string, sheets: AnalyzedSheet
     : /(collected|payments received|paid amount|payment|collection|تحصيل|مدفوعات|المدفوع|المحصل)/.test(q) ? "collected"
     : /(credit limit|حد ائتمان|حد ائتماني)/.test(q) ? "credit"
     : /(transaction value|transaction amount|transaction total|قيمة المعاملة|قيمة العملية|قيمة الصفقة)/.test(q) ? "transaction"
-    : /gross/.test(q) ? "gross_revenue"
-    : /net/.test(q) ? "net_revenue"
+    : /(gross|اجمالية|الاجمالية)/.test(q) ? "gross_revenue"
+    : /(net|صافية|الصافية)/.test(q) ? "net_revenue"
     : /(revenue|sales|ايراد|ايرادات|مبيعات)/.test(q) ? "revenue" : "";
   if (!measureIntent) return { supported: false, text: "Specify the measure: revenue, collected payments, outstanding balance, credit limit, or transaction value." };
   const measurePatterns: Record<string, RegExp> = {
