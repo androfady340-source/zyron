@@ -83,7 +83,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "ZYRON — Intelligence Beyond Data" },
-      { name: "description", content: "Business intelligence, analytics, and decision support from ZYRON." },
+      { name: "description", content: "Model business scenarios and make clearer operating decisions with ZYRON." },
       { name: "author", content: "ZYRON" },
       { property: "og:title", content: "ZYRON — Intelligence Beyond Data" },
       { property: "og:description", content: "A clearer view of your business, from scattered signals to decisions you can stand behind." },

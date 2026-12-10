@@ -45,12 +45,12 @@ type Scenario = {
 type SavedSimulation = { id: string; name: string; inputs: Json; results: Json; created_at: string };
 
 const initialInputs: SimulationInputs = {
-  companyName: "My Company",
-  monthlyRevenue: 100000,
-  monthlyCosts: 75000,
-  cashReserve: 250000,
-  revenueChangePct: 8,
-  costChangePct: 5,
+  companyName: "",
+  monthlyRevenue: 0,
+  monthlyCosts: 0,
+  cashReserve: 0,
+  revenueChangePct: 0,
+  costChangePct: 0,
   horizonMonths: 12,
 };
 
@@ -149,12 +149,12 @@ function SimulatorPage() {
           <div>
             <div className="mb-2 flex items-center gap-2">
               <Badge variant="outline" className="border-electric/40 bg-electric/10 text-electric">SCENARIO LAB</Badge>
-              <span className="text-xs text-muted-foreground">Decision intelligence</span>
+              <span className="text-xs text-muted-foreground">Business decision tools</span>
             </div>
             <h2 className="font-display text-2xl font-semibold sm:text-3xl">Business Reality Simulator</h2>
-            <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Build a simple model of your business. Change assumptions, pressure-test decisions, and compare possible outcomes before you commit.</p>
+            <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Enter your own business figures, adjust assumptions, and compare possible outcomes before you commit.</p>
           </div>
-          <Button variant="outline" size="sm" onClick={() => { setInputs(initialInputs); setNotice("Model reset to sample assumptions."); }}>
+          <Button variant="outline" size="sm" onClick={() => { setInputs(initialInputs); setNotice("All fields cleared."); }}>
             <RefreshCw className="mr-2 size-4" /> Reset model
           </Button>
         </div>
@@ -240,7 +240,7 @@ function SimulatorPage() {
         <Card className="border-violet/25 bg-card p-5 shadow-none sm:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-md border border-violet/30 bg-violet/10 text-violet"><Calculator className="size-5" /></span><div><h3 className="font-semibold">Decision brief</h3><p className="text-xs text-muted-foreground">A transparent assessment calculated directly from your inputs.</p></div></div>
-            <Badge variant="outline" className="border-violet/40 text-violet">Rule-based analysis</Badge>
+            <Badge variant="outline" className="border-violet/40 text-violet">Rule-based assessment</Badge>
           </div>
           <div className="grid gap-3 md:grid-cols-2">
             <div className="rounded-lg border border-border/70 bg-background/40 p-4">

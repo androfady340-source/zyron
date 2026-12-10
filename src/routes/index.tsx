@@ -5,10 +5,10 @@ import { ZyronLanding } from "@/components/zyron-landing";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "ZYRON — Intelligence Beyond Data" },
-      { name: "description", content: "Explore ZYRON’s premium business intelligence workspace, with clearly labeled sample dashboards and analytics." },
-      { property: "og:title", content: "ZYRON — Intelligence Beyond Data" },
-      { property: "og:description", content: "A clearer view of your business, from scattered signals to decisions you can stand behind." },
+      { title: "ZYRON — Business Decision Platform" },
+      { name: "description", content: "Model business scenarios, compare operating outcomes, and make clearer decisions with ZYRON." },
+      { property: "og:title", content: "ZYRON — Business Decision Platform" },
+      { property: "og:description", content: "Your business. Your numbers. Your decisions." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
