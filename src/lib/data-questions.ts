@@ -98,13 +98,13 @@ export function answerCrossSheetQuestion(question: string, sheets: AnalyzedSheet
     : /(revenue|sales|ايراد|ايرادات|مبيعات)/.test(q) ? "revenue" : "";
   if (!measureIntent) return { supported: false, text: "Specify the measure: revenue, collected payments, outstanding balance, credit limit, or transaction value." };
   const measurePatterns: Record<string, RegExp> = {
-    outstanding: /(outstanding|receivable|balance due|due amount|unpaid|مستحق|متبقي|رصيد)/,
+    outstanding: /(outstanding|receivable|balance due|due amount|unpaid|مستحق|متبقي|غير مدفوع|رصيد)/,
     collected: /(collected|payment|paid amount|amount paid|received amount|collection|تحصيل|مدفوعات|المحصل|المدفوع)/,
-    credit: /(credit limit|limit credit|حد\\s+ائتمان|حد\\s+ائتماني)/,
-    transaction: /(transaction value|transaction amount|transaction total|قيمة\\s+المعاملة|قيمة\\s+العملية|قيمة\\s+الصفقة)/,
-    gross_revenue: /(gross revenue|gross sales|مبيعات\\s+اجمالية|ايرادات\\s+اجمالية)/,
-    net_revenue: /(net revenue|net sales|مبيعات\\s+صافية|ايرادات\\s+صافية)/,
-    revenue: /(revenue|sales|مبيعات|ايرادات)/,
+    credit: /(credit limit|limit credit|حد\s+(?:ال)?ائتمان(?:ي)?)/,
+    transaction: /(transaction value|transaction amount|transaction total|قيمة\s+(?:ال)?معاملة|قيمة\s+(?:ال)?عملية|قيمة\s+(?:ال)?صفقة)/,
+    gross_revenue: /(gross revenue|gross sales|مبيعات\s+اجمالية|ايرادات\s+اجمالية|الايرادات\s+الاجمالية)/,
+    net_revenue: /(net revenue|net sales|مبيعات\s+صافية|ايرادات\s+صافية|الايرادات\s+الصافية)/,
+    revenue: /(revenue|sales|مبيعات|ايراد|ايرادات)/,
   };
   const allMeasures = summaries.flatMap((summary) => summary.measures.map((measure) => ({ summary, measure })));
   const grossNetAmbiguous = measureIntent === "revenue"
