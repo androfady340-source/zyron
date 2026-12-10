@@ -54,6 +54,8 @@ function CompanyDashboard() {
   async function loadHistory() {
     setLoading(true);
     setError("");
+    const { error: subscriptionError } = await supabase.rpc("get_my_plan_usage");
+    if (subscriptionError) setError(subscriptionError.message);
     const { data, error: loadError } = await supabase
       .from("business_metrics")
       .select("*")
