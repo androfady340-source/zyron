@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-// Preserve old bookmarks while keeping ZYRON focused on the business simulator.
+// Keep retired routes from exposing the old customer billing and scenario experiences.
 export const Route = createFileRoute("/_authenticated/workspace")({
-  beforeLoad: () => { throw redirect({ to: "/simulator", replace: true }); },
+  beforeLoad: () => { throw redirect({ to: "/dashboard", replace: true }); },
 });
