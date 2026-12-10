@@ -66,9 +66,10 @@ function CompanyDashboard() {
     } else {
       const rows = (data ?? []) as Snapshot[];
       setHistory(rows);
-      if (rows.length > 0) {
-        setCurrent(rows[0]);
-        setFormFromSnapshot(rows[0]);
+      const latest = rows[0];
+      if (latest) {
+        setCurrent(latest);
+        setFormFromSnapshot(latest);
       }
     }
     setLoading(false);
