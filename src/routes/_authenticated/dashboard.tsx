@@ -222,7 +222,7 @@ function CompanyDashboard() {
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <Metric icon={CircleDollarSign} label="Monthly revenue" value={money(metrics.revenue)} />
               <Metric icon={Wallet} label="Monthly expenses" value={money(metrics.costs)} />
-              <Metric icon={metrics.profit >= 0 ? ArrowUpRight : ArrowDownRight} label="Net operating result" value={money(metrics.netOperatingResult)} />
+              <Metric icon={metrics.netOperatingResult >= 0 ? ArrowUpRight : ArrowDownRight} label="Net operating result" value={money(metrics.netOperatingResult)} />
               <Metric icon={Activity} label="Profit margin" value={metrics.profitMarginPct.toFixed(1) + "%"} />
               <Metric icon={Wallet} label="Cash available" value={money(metrics.cash)} />
               <Metric icon={Users} label="Customers" value={count(metrics.customers)} />
@@ -240,7 +240,7 @@ function CompanyDashboard() {
                 <Indicator label="Orders / transactions" value={count(metrics.orders)} />
                 <Indicator label="Revenue per customer" value={metrics.customers > 0 ? money(metrics.revenue / metrics.customers) : "Not available"} />
                 <Indicator label="Expense ratio" value={metrics.revenue > 0 ? (metrics.costs / metrics.revenue * 100).toFixed(1) + "%" : "Not available"} />
-                <div className="rounded-md border border-border bg-muted/20 p-3"><p className="text-xs leading-5 text-muted-foreground">{metrics.profit >= 0 ? "Your entered revenue is higher than your recorded operating expenses for this period." : "Your recorded operating expenses are higher than revenue for this period. Review costs, pricing, and sales."}</p></div>
+                <div className="rounded-md border border-border bg-muted/20 p-3"><p className="text-xs leading-5 text-muted-foreground">{metrics.netOperatingResult >= 0 ? "Your entered revenue is higher than your recorded operating expenses for this period." : "Your recorded operating expenses are higher than revenue for this period. Review costs, pricing, and sales."}</p></div>
               </Card>
             </div>
           </>
