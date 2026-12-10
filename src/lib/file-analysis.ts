@@ -436,7 +436,12 @@ export async function readAndAnalyze(file: File): Promise<ReadAnalysisResult> {
         }
         return row;
       }).filter((row) => row.trim());
-      const table = parseDelimited(textRows.join("\n"));
+      const parsedPdf = Papa.parse<string[]>(textRows.join("\n"), { delimiter: "\t", skipEmptyLines: true });
+      if (parsedPdf.errors.some((error) => error.code !== "UndetectableDelimiter")) throw new AnalysisError("The PDF table layout could not be reconstructed. Try exporting it as CSV or XLSX.");
+      const rawPdfRows = parsedPdf.data.map((row) => row.map((value) => value.trim() ? value.trim() : null));
+      const headerIndex = rawPdfRows.reduce((best, row, index) => row.length > (rawPdfRows[best]?.length ?? 0) ? index : best, 0);
+      const tableRows = rawPdfRows.slice(headerIndex);
+      const table = toTable(tableRows);
       table.sheetNote = "Extracted selectable text from PDF pages and reconstructed rows using text positions. Complex merged cells, multi-line layouts and scanned pages may need cleanup; source PDF was not changed.";
       sheets = [{ name: "PDF content", table, analysis: analyzeTable(table) }];
     } catch (e) {
