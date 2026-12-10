@@ -90,6 +90,33 @@ export type Database = {
         }
         Relationships: []
       }
+      simulations: {
+        Row: {
+          id: string
+          user_id: string
+          name: string
+          inputs: Json
+          results: Json
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          name: string
+          inputs?: Json
+          results?: Json
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          name?: string
+          inputs?: Json
+          results?: Json
+          created_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
