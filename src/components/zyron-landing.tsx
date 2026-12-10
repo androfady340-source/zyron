@@ -88,15 +88,15 @@ export function ZyronLanding() {
           <nav aria-label="Main navigation" className="hidden items-center gap-7 md:flex">
             <a href="#platform" className="text-sm text-muted-foreground transition-colors hover:text-foreground">Platform</a>
             <a href="#preview" className="text-sm text-muted-foreground transition-colors hover:text-foreground">Preview</a>
-            <span className="rounded-full border border-border/70 px-3 py-1 text-[11px] text-muted-foreground">DEMO ENVIRONMENT</span>
+            <span className="rounded-full border border-border/70 px-3 py-1 text-[11px] text-muted-foreground">PRODUCT PREVIEW</span>
           </nav>
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
               <Link to="/auth">Sign in</Link>
             </Button>
             <Button size="sm" asChild className="bg-electric text-primary-foreground hover:bg-electric/90">
-              <Link to="/dashboard">
-                Explore workspace <ArrowRight className="size-4" />
+              <Link to="/auth">
+                Start analyzing <ArrowRight className="size-4" />
               </Link>
             </Button>
           </div>
@@ -118,7 +118,7 @@ export function ZyronLanding() {
             <div data-anim="hero-fade">
               <Badge variant="outline" className="mb-6 gap-2 border-electric/30 bg-electric/10 px-3 py-1.5 text-electric backdrop-blur">
                 <Sparkles className="size-3.5" />
-                Autonomous business intelligence
+                Business intelligence workspace
               </Badge>
             </div>
             <h1 className="font-display text-6xl font-semibold leading-[0.95] tracking-tight sm:text-7xl lg:text-8xl">
@@ -131,12 +131,12 @@ export function ZyronLanding() {
             </p>
             <div data-anim="hero-fade" className="mt-8 flex flex-wrap items-center gap-3">
               <Button size="lg" asChild className="bg-electric text-primary-foreground shadow-glow hover:bg-electric/90">
-                <Link to="/dashboard">
-                  Explore the demo <ArrowRight className="size-4" />
+                <Link to="/auth">
+                  Start analyzing <ArrowRight className="size-4" />
                 </Link>
               </Button>
               <Button size="lg" variant="outline" asChild className="bg-background/40 backdrop-blur">
-                <Link to="/analyst">Meet the analyst <ArrowDownRight className="size-4" /></Link>
+                <a href="#preview">Explore the platform <ArrowDownRight className="size-4" /></a>
               </Button>
             </div>
             <p data-anim="hero-fade" className="mt-4 text-xs text-muted-foreground">No live data or AI connected</p>
