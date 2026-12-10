@@ -13,6 +13,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import { ZyronShell } from "@/components/zyron-shell";
 import { DataQuestions } from "@/components/data-questions";
 import { analyzeSheetRelationships } from "@/lib/cross-sheet-analysis";
+import { analyzeCrossSheetSummaries } from "@/lib/cross-sheet-summaries";
 import {
   AnalysisError, detectFileKind, formatNumber, readAndAnalyze, type AnalyzedSheet, type Cell, type ReadAnalysisResult,
 } from "@/lib/file-analysis";
@@ -208,6 +209,7 @@ function Results({
   const numeric = a.columns.filter((c) => c.type === "number");
   const filledPct = a.totalCells ? Math.round(((a.totalCells - a.missingCells) / a.totalCells) * 100) : 0;
   const relationships = analyzeSheetRelationships(sheets);
+  const crossSheetSummaries = analyzeCrossSheetSummaries(sheets);
 
   return (
     <div className="space-y-8 pb-10" data-testid="analysis-results">
@@ -263,6 +265,36 @@ function Results({
               ))}
             </div>
           )}
+        </Section>
+      )}
+
+      {crossSheetSummaries.length > 0 && (
+        <Section n={0} title="Cross-sheet business summaries">
+          <p className="mb-3 text-xs text-muted-foreground">Calculated only from complete many-to-one key relationships. Identifier columns are excluded from numeric totals. Source worksheets remain unchanged.</p>
+          <div className="space-y-4">
+            {crossSheetSummaries.map((summary) => (
+              <div key={summary.leftSheet + summary.rightSheet + summary.dimension} className="rounded-md border border-border/70 p-3">
+                <p className="text-sm font-medium">{summary.rightSheet} grouped by {summary.leftSheet}.{summary.dimension}</p>
+                <p className="mt-1 text-xs text-muted-foreground">Join: {summary.leftSheet}.{summary.key} → {summary.rightSheet}.{summary.key}</p>
+                <div className="mt-3 overflow-x-auto">
+                  <table className="w-full min-w-[420px] text-left text-xs">
+                    <thead className="text-muted-foreground"><tr><th className="py-2 pr-3">Group</th><th className="py-2 pr-3">Rows</th>{summary.measures.map((measure) => <th key={measure} className="py-2 pr-3">{measure} total</th>)}</tr></thead>
+                    <tbody className="divide-y divide-border/60">
+                      {summary.groups.map((group) => (
+                        <tr key={group.value}>
+                          <td className="py-2 pr-3 font-medium">{group.value}</td><td className="py-2 pr-3">{group.rows.toLocaleString()}</td>
+                          {summary.measures.map((measure) => {
+                            const total = group.totals.find((item) => item.measure === measure);
+                            return <td key={measure} className="py-2 pr-3">{total && total.validValues ? formatNumber(total.sum) : "—"}</td>;
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ))}
+          </div>
         </Section>
       )}
 
