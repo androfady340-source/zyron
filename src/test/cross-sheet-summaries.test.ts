@@ -86,6 +86,15 @@ describe("Financial measure semantics", () => {
     expect(result.supported).toBe(true);
     expect(result.text).toContain("200");
   });
+  it("requires explicit gross or net revenue when both measures exist", () => {
+    const sheets = [
+      sheet("customers", ["customer_id", "country"], [["1", "Egypt"], ["2", "Germany"]]),
+      sheet("transactions", ["customer_id", "gross_revenue", "net_revenue"], [["1", 120, 100], ["2", 80, 70]]),
+    ];
+    expect(answerCrossSheetQuestion("total revenue by country", sheets).text).toContain("Both gross and net revenue");
+    expect(answerCrossSheetQuestion("total gross revenue by country", sheets).text).toContain("200");
+    expect(answerCrossSheetQuestion("total net revenue by country", sheets).text).toContain("170");
+  });
   it("answers transaction value only from an explicitly named transaction value column", () => {
     const result = answerCrossSheetQuestion("total transaction value by country", makeSheets("transaction_value"));
     expect(result.supported).toBe(true);
