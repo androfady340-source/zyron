@@ -249,7 +249,7 @@ function SimulatorPage() {
             </div>
             <div className="rounded-lg border border-border/70 bg-background/40 p-4">
               <div className="mb-2 flex items-center gap-2 text-sm font-medium"><AlertTriangle className="size-4 text-amber-500" /> Downside resilience</div>
-              <p className="text-sm text-muted-foreground">{scenarios[0].monthlyProfit >= 0 ? "The business remains operationally profitable in the modeled downside case." : "The downside case turns loss-making. Stress-test cash availability and identify costs that can be reduced quickly."}</p>
+              <p className="text-sm text-muted-foreground">{(scenarios[0]?.monthlyProfit ?? 0) >= 0 ? "The business remains operationally profitable in the modeled downside case." : "The downside case turns loss-making. Stress-test cash availability and identify costs that can be reduced quickly."}</p>
             </div>
             <div className="rounded-lg border border-border/70 bg-background/40 p-4">
               <div className="mb-2 text-sm font-medium">Margin assessment</div>
