@@ -357,7 +357,7 @@ function Results({
     const last = dates.reduce((max, date) => Math.max(max, date.getTime()), Number.NEGATIVE_INFINITY);
     const spanDays = (last - first) / 86400000;
     const grain = spanDays > 180 ? "month" : spanDays > 45 ? "week" : "day";
-    const measures = numeric.filter((column) => column.sum !== undefined).slice(0, 8);
+    const measures = numeric.filter((column) => column.sum !== undefined && column.name !== a.trend?.valueColumn).slice(0, 8);
     return measures.map((measure) => {
       const measureIndex = table.headers.indexOf(measure.name);
       const groups = new Map<string, number>();
@@ -554,7 +554,7 @@ function Results({
       </Section>
 
       <Section n={4} title="Charts and trends">
-        {!a.trend && !a.categoryChart && autoGroupCharts.length === 0 && <p className="text-sm text-muted-foreground">No chartable relationships were found in this file. Charts require numeric measures or repeated categories.</p>}
+        {!a.trend && !a.categoryChart && autoTrendCharts.length === 0 && autoGroupCharts.length === 0 && <p className="text-sm text-muted-foreground">No chartable relationships were found in this file. Charts require numeric measures or repeated categories.</p>}
         <div className="space-y-6">
           {a.trend && (
             <div>
