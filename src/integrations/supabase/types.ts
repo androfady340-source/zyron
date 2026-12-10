@@ -20,6 +20,7 @@ export type Database = {
           charts: NonNullable<Json>
           created_at: string
           file_name: string
+          file_size_bytes: number
           file_type: string | null
           findings: NonNullable<Json>
           id: string
@@ -33,6 +34,7 @@ export type Database = {
           charts?: NonNullable<Json>
           created_at?: string
           file_name: string
+          file_size_bytes?: number
           file_type?: string | null
           findings?: NonNullable<Json>
           id?: string
@@ -45,6 +47,7 @@ export type Database = {
           charts?: NonNullable<Json>
           created_at?: string
           file_name?: string
+          file_size_bytes?: number
           file_type?: string | null
           findings?: NonNullable<Json>
           id?: string
