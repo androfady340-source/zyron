@@ -20,7 +20,7 @@ type Usage = {
 };
 
 type Plan = {
-  code: "free" | "pro" | "business";
+  code: string;
   name: string;
   price_egp: number;
   monthly_analysis_limit: number;
@@ -43,7 +43,7 @@ function BillingPage() {
   const [paymentPhone, setPaymentPhone] = useState("");
   const [transactionReference, setTransactionReference] = useState("");
   const [businessAmount, setBusinessAmount] = useState("");
-  const [selectedPlan, setSelectedPlan] = useState<"pro" | "business">("pro");
+  const [selectedPlan, setSelectedPlan] = useState<string>("pro");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -79,9 +79,9 @@ function BillingPage() {
   async function submitPayment() {
     setBusy(true); setError(""); setMessage("");
     const chosenPlan = plans.find((plan) => plan.code === selectedPlan);
-    const amount = selectedPlan === "business" && (!chosenPlan || Number(chosenPlan.price_egp) === 0)
+    const amount = !chosenPlan || Number(chosenPlan.price_egp) === 0
       ? Number(businessAmount)
-      : Number(chosenPlan?.price_egp);
+      : Number(chosenPlan.price_egp);
     if (!Number.isFinite(amount) || amount <= 0) {
       setError("Enter a valid payment amount.");
       setBusy(false);
@@ -166,7 +166,7 @@ function BillingPage() {
                       <li>{formatSize(plan.max_file_size_bytes)} per file</li>
                       {plan.trial_days > 0 && <li>{plan.trial_days}-day trial (once per account)</li>}
                     </ul>
-                    {usage.plan_code === plan.code ? <Badge className="mt-4">Current plan</Badge> : plan.code !== "free" && <Button className="mt-4 w-full" variant="outline" onClick={() => { setSelectedPlan(plan.code as "pro" | "business"); document.getElementById("payment-request")?.scrollIntoView({ behavior: "smooth" }); }}>Choose {plan.name}</Button>}
+                    {usage.plan_code === plan.code ? <Badge className="mt-4">Current plan</Badge> : plan.code !== "free" && <Button className="mt-4 w-full" variant="outline" onClick={() => { setSelectedPlan(plan.code); document.getElementById("payment-request")?.scrollIntoView({ behavior: "smooth" }); }}>Choose {plan.name}</Button>}
                     {plan.code === "pro" && usage.plan_code === "free" && !usage.trial_ends_at && plan.trial_days > 0 && <Button className="mt-2 w-full" onClick={() => void startTrial()} disabled={busy}>Start {plan.trial_days}-day trial</Button>}
                   </Card>
                 ))}
