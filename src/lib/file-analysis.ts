@@ -34,7 +34,7 @@ export interface FileAnalysis {
 export interface AnalyzedSheet { name: string; table: ParsedTable; analysis: FileAnalysis; }
 export interface ReadAnalysisResult { table: ParsedTable; analysis: FileAnalysis; sheets: AnalyzedSheet[]; }
 export class AnalysisError extends Error {}
-export type FileKind = "csv" | "json" | "xlsx" | "unsupported";
+export type FileKind = "csv" | "json" | "xlsx" | "pdf" | "unsupported";
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 export const MAX_ROWS = 100_000;
 export const MAX_COLUMNS = 200;
@@ -43,6 +43,7 @@ export function detectFileKind(name: string): { kind: FileKind; reason?: string 
   if (["csv", "tsv", "txt"].includes(ext)) return { kind: "csv" };
   if (ext === "json") return { kind: "json" };
   if (ext === "xlsx") return { kind: "xlsx" };
+  if (ext === "pdf") return { kind: "pdf" };
   return { kind: "unsupported", reason: ext === "xls"
     ? "Old Excel files (.xls) are unsupported. Save as .xlsx or .csv and try again."
     : "This file type is unsupported. Use CSV, Excel (.xlsx), or JSON records." };
@@ -404,7 +405,45 @@ export async function readAndAnalyze(file: File): Promise<ReadAnalysisResult> {
   if (!file.size) throw new AnalysisError("The file is empty. There is nothing to analyze.");
   if (file.size > MAX_FILE_BYTES) throw new AnalysisError("This file is larger than 25 MB. Use a smaller file.");
   let sheets: AnalyzedSheet[];
-  if (kind === "xlsx") {
+  if (kind === "pdf") {
+    try {
+      // @ts-expect-error PDF.js is loaded from its version-pinned browser ESM distribution.
+      const pdfjs = await import(/* @vite-ignore */ "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.mjs");
+      pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.mjs";
+      const document = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+      if (document.numPages > 100) throw new AnalysisError("This PDF has more than 100 pages. Split it into smaller files.");
+      const lines: { y: number; x: number; width: number; text: string }[] = [];
+      for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {
+        const page = await document.getPage(pageNumber);
+        const content = await page.getTextContent();
+        for (const item of content.items) {
+          if (!("str" in item) || !item.str.trim()) continue;
+          const transform = item.transform;
+          lines.push({ y: Math.round(transform[5] / 2) * 2, x: transform[4], width: item.width, text: item.str.trim() });
+        }
+      }
+      if (!lines.length) throw new AnalysisError("This PDF contains no selectable text. Scanned/image-only PDFs need OCR and cannot be analyzed yet.");
+      const grouped = new Map<number, typeof lines>();
+      for (const item of lines) grouped.set(item.y, [...(grouped.get(item.y) ?? []), item]);
+      const textRows = [...grouped.entries()].sort((a, b) => b[0] - a[0]).map(([, items]) => {
+        const ordered = items.sort((a, b) => a.x - b.x);
+        let row = "";
+        let previousEnd = Number.NEGATIVE_INFINITY;
+        for (const item of ordered) {
+          const gap = item.x - previousEnd;
+          row += (row && gap > 14 ? "\t" : row ? " " : "") + item.text.replace(/[\t\r\n]+/g, " ");
+          previousEnd = item.x + item.width;
+        }
+        return row;
+      }).filter((row) => row.trim());
+      const table = parseDelimited(textRows.join("\n"));
+      table.sheetNote = "Extracted selectable text from PDF pages and reconstructed rows using text positions. Complex merged cells, multi-line layouts and scanned pages may need cleanup; source PDF was not changed.";
+      sheets = [{ name: "PDF content", table, analysis: analyzeTable(table) }];
+    } catch (e) {
+      if (e instanceof AnalysisError) throw e;
+      throw new AnalysisError("The PDF could not be read. Try exporting it again with selectable text, or convert it to CSV/XLSX.");
+    }
+  } else if (kind === "xlsx") {
     try {
       const { default: readXlsxFile } = await import("read-excel-file/browser");
       const workbook = await readXlsxFile(file);
