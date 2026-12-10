@@ -217,6 +217,10 @@ export type Database = {
         Args: { _plan_code: string; _price_egp: number; _monthly_limit: number; _max_file_size_bytes: number; _trial_days: number; _is_active: boolean }
         Returns: Json
       }
+      owner_create_plan: {
+        Args: { _code: string; _name: string; _price_egp: number; _monthly_limit: number; _max_file_size_bytes: number; _trial_days: number; _is_active?: boolean }
+        Returns: Json
+      }
       owner_update_subscription: {
         Args: { _user_id: string; _plan_code: string; _status: string }
         Returns: Json
