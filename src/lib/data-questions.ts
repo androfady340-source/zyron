@@ -89,9 +89,26 @@ export function answerCrossSheetQuestion(question: string, sheets: AnalyzedSheet
   const wantsHigh = /(highest|maximum|top|most|اعلي|اكبر|اكثر)/.test(q);
   const wantsLow = /(lowest|minimum|اقل|اصغر|ادني)/.test(q);
   if (!wantsAggregate && !wantsHigh && !wantsLow) return { supported: false, text: "Supported cross-sheet questions must request a total, highest group, or lowest group." };
+  const measureIntent = /(outstanding|receivable|balance due|unpaid|amount due|مستحق|متبقي|غير مدفوع|رصيد مستحق)/.test(q) ? "outstanding"
+    : /(collected|payments received|paid amount|payment|collection|تحصيل|مدفوعات|المدفوع|المحصل)/.test(q) ? "collected"
+    : /(credit limit|حد ائتمان|حد ائتماني)/.test(q) ? "credit"
+    : /(transaction value|transaction amount|transaction total|قيمة المعاملة|قيمة العملية|قيمة الصفقة)/.test(q) ? "transaction"
+    : /gross/.test(q) ? "gross_revenue"
+    : /net/.test(q) ? "net_revenue"
+    : /(revenue|sales|ايراد|ايرادات|مبيعات)/.test(q) ? "revenue" : "";
+  if (!measureIntent) return { supported: false, text: "Specify the measure: revenue, collected payments, outstanding balance, credit limit, or transaction value." };
+  const measurePatterns: Record<string, RegExp> = {
+    outstanding: /(outstanding|receivable|balance_due|due_amount|unpaid|مستحق|متبقي|رصيد)/,
+    collected: /(collected|payment|paid_amount|amount_paid|received_amount|collection|تحصيل|مدفوعات|المحصل|المدفوع)/,
+    credit: /(credit_limit|limit_credit|حد_ائتمان|حد_ائتماني)/,
+    transaction: /(transaction_value|transaction_amount|transaction_total|قيمة_المعاملة|قيمة_العملية|قيمة_الصفقة)/,
+    gross_revenue: /(gross_revenue|gross_sales|مبيعات_اجمالية|ايرادات_اجمالية)/,
+    net_revenue: /(net_revenue|net_sales|مبيعات_صافية|ايرادات_صافية)/,
+    revenue: /(revenue|sales|مبيعات|ايرادات)/,
+  };
   const metric = summaries.flatMap((summary) => summary.measures.map((measure) => ({ summary, measure })))
-    .filter(({ measure }) => /(revenue|sales|مبيعات|ايرادات)/.test(clean(measure)));
-  if (!metric.length) return { supported: false, text: "No clearly named financial measure was found in the related worksheet. No amount has been assumed to be revenue." };
+    .filter(({ measure }) => measurePatterns[measureIntent]?.test(clean(measure)) ?? false);
+  if (!metric.length) return { supported: false, text: "No column explicitly matching the requested measure exists in the related worksheets. A different financial field will not be substituted." };
   const dimensionHint = /(country|nation|بلد|دوله|دولة|الدوله|الدولة)/.test(q) ? "country"
     : /(region|منطقه|منطقة|اقليم|إقليم)/.test(q) ? "region"
     : /(product|منتج|صنف)/.test(q) ? "product"
@@ -107,17 +124,7 @@ export function answerCrossSheetQuestion(question: string, sheets: AnalyzedSheet
   });
   if (!dimensionHint) return { supported: false, text: "Specify the grouping dimension (customer, country, region, or product) so the engine does not guess." };
   if (!choices.length) return { supported: false, text: "The requested grouping dimension is not available in the validated worksheet relationships." };
-  const requestedNet = /net/.test(q);
-  const requestedGross = /gross/.test(q);
-  const revenueChoices = choices.filter(({ measure }) => /(revenue|sales|مبيعات|ايرادات)/.test(clean(measure)));
-  if (requestedNet || requestedGross) {
-    const specific = revenueChoices.filter(({ measure }) => requestedNet ? /net/.test(clean(measure)) : /gross/.test(clean(measure)));
-    if (!specific.length) return { supported: false, text: `No explicitly named ${requestedNet ? "net" : "gross"} revenue measure is available.` };
-    choices.splice(0, choices.length, ...specific);
-  } else if (revenueChoices.some(({ measure }) => /gross/.test(clean(measure)))
-    && revenueChoices.some(({ measure }) => /net/.test(clean(measure)))) {
-    return { supported: false, text: "Both gross and net revenue columns exist. Specify which one to compare; they are not interchangeable." };
-  }
+
   const selected = choices[0];
   if (!selected) return { supported: false, text: "No compatible measure was found." };
   const groups = selected.summary.groups.map((group) => ({
