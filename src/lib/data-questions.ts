@@ -1,4 +1,5 @@
-import { formatNumber, type FileAnalysis } from "@/lib/file-analysis";
+import { formatNumber, type AnalyzedSheet, type FileAnalysis } from "@/lib/file-analysis";
+import { analyzeCrossSheetSummaries } from "@/lib/cross-sheet-summaries";
 
 export interface DataAnswer { supported: boolean; text: string; }
 
@@ -77,4 +78,48 @@ export function answerDataQuestion(question: string, a: FileAnalysis): DataAnswe
   if (/\b(rows|records)\b/.test(q)) return answer(`This file contains ${a.rowCount} data rows, including ${a.emptyRows} empty rows and ${a.duplicateRows} duplicate rows.`);
   if (/\b(columns|types|schema)\b/.test(q)) return answer(a.columns.map((c) => `${c.name}: ${c.type}`).join("\n"));
   return unsupported("This question is not supported by the local calculation engine. Generative AI needs an authorized provider and secure server connection; no AI response has been simulated.");
+}
+
+/** Answers only explicit grouped-measure questions supported by a complete validated cross-sheet join. */
+export function answerCrossSheetQuestion(question: string, sheets: AnalyzedSheet[]): DataAnswer {
+  const q = clean(question);
+  const summaries = analyzeCrossSheetSummaries(sheets);
+  if (!summaries.length) return { supported: false, text: "No complete, unambiguous many-to-one worksheet relationship supports a cross-sheet calculation." };
+  const wantsAggregate = /(total|sum|اجمالي|مجموع|ايراد|ايرادات|مبيعات|مبلغ)/.test(q);
+  const wantsHigh = /(highest|maximum|top|most|اعلى|اكبر|اكثر)/.test(q);
+  const wantsLow = /(lowest|minimum|اقل|اصغر|ادنى)/.test(q);
+  if (!wantsAggregate && !wantsHigh && !wantsLow) return { supported: false, text: "Supported cross-sheet questions must request a total, highest group, or lowest group." };
+  const metric = summaries.flatMap((summary) => summary.measures.map((measure) => ({ summary, measure })))
+    .filter(({ measure }) => /(revenue|sales|amount|total|profit|مبيعات|ايرادات|مبلغ|ربح|اجمالي)/.test(clean(measure)));
+  if (!metric.length) return { supported: false, text: "No clearly named financial measure was found in the related worksheet. No amount has been assumed to be revenue." };
+  const dimensionHint = /(country|nation|بلد|دوله|الدوله)/.test(q) ? "country"
+    : /(region|منطقه|اقليم)/.test(q) ? "region"
+    : /(product|منتج|صنف)/.test(q) ? "product"
+    : /(customer|client|عميل|عملاء)/.test(q) ? "customer" : "";
+  const choices = metric.filter(({ summary }) => {
+    if (!dimensionHint) return false;
+    const dimension = clean(summary.dimension);
+    const left = clean(summary.leftSheet);
+    if (dimensionHint === "country") return /(country|nation|بلد|دوله)/.test(dimension);
+    if (dimensionHint === "region") return /(region|area|منطقه|اقليم)/.test(dimension);
+    if (dimensionHint === "product") return /(product|item|منتج|صنف)/.test(dimension) || /(product|item)/.test(left);
+    return /(customer|client|عميل)/.test(dimension) || /(customer|client|عميل)/.test(left);
+  });
+  if (!dimensionHint) return { supported: false, text: "Specify the grouping dimension (customer, country, region, or product) so the engine does not guess." };
+  if (!choices.length) return { supported: false, text: "The requested grouping dimension is not available in the validated worksheet relationships." };
+  const selected = choices.find(({ measure }) => /(net_)?(revenue|sales|مبيعات|ايرادات)/.test(clean(measure)))
+    ?? choices.find(({ measure }) => /(amount|مبلغ|profit|ربح)/.test(clean(measure))) ?? choices[0];
+  if (!selected) return { supported: false, text: "No compatible measure was found." };
+  const groups = selected.summary.groups.map((group) => ({
+    ...group, amount: group.totals.find((total) => total.measure === selected.measure),
+  })).filter((group) => group.amount && group.amount.validValues > 0);
+  if (!groups.length) return { supported: false, text: "No valid numeric values were available for this grouped calculation." };
+  if (wantsHigh || wantsLow) {
+    groups.sort((a, b) => (a.amount?.sum ?? 0) - (b.amount?.sum ?? 0));
+    const group = wantsHigh ? groups.at(-1) : groups[0];
+    if (!group?.amount) return { supported: false, text: "The requested ranking could not be calculated." };
+    return { supported: true, text: `${group.value} has the ${wantsHigh ? "highest" : "lowest"} ${selected.measure}: ${formatNumber(group.amount.sum)} across ${group.rows} related records. This is a deterministic local aggregation, not an AI-generated answer.` };
+  }
+  const total = groups.reduce((sum, group) => sum + (group.amount?.sum ?? 0), 0);
+  return { supported: true, text: `Total ${selected.measure} across the available ${dimensionHint} groups: ${formatNumber(total)}. This uses only matched records in the validated relationship; no currency conversion was applied.` };
 }
