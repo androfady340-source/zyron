@@ -96,7 +96,7 @@ function OwnerPage() {
 
   async function updateSubscription(userId: string) {
     const value = subscriptionChoices[userId] ?? "free:active";
-    const [plan, status] = value.split(":");
+    const [plan = "free", status = "active"] = value.split(":");
     setBusyId(userId); setError(""); setNotice("");
     const { error: updateError } = await supabase.rpc("owner_update_subscription", {
       _user_id: userId, _plan_code: plan, _status: status,
