@@ -13,7 +13,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import { ZyronShell } from "@/components/zyron-shell";
 import { DataQuestions } from "@/components/data-questions";
 import {
-  AnalysisError, detectFileKind, formatNumber, readAndAnalyze, type AnalyzedSheet, type Cell, type FileAnalysis, type ReadAnalysisResult,
+  AnalysisError, detectFileKind, formatNumber, readAndAnalyze, type AnalyzedSheet, type Cell, type ReadAnalysisResult,
 } from "@/lib/file-analysis";
 
 export const Route = createFileRoute("/_authenticated/workspace")({
