@@ -9,6 +9,7 @@ import {
   LogOut,
   Menu,
   Orbit,
+  ShieldCheck,
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -22,6 +23,7 @@ const navigationSections: { title: string; links: { label: string; to: string; i
     links: [
       { label: "Data workspace", to: "/workspace", icon: Database },
       { label: "Plans & billing", to: "/billing", icon: CreditCard },
+      { label: "Owner console", to: "/owner", icon: ShieldCheck },
     ],
   },
 ];
@@ -30,6 +32,7 @@ const pageTitles: Record<string, string> = {
   "/dashboard": "Executive overview",
   "/workspace": "Data workspace",
   "/billing": "Plans & billing",
+  "/owner": "Platform owner",
   "/analyst": "AI analyst",
   "/reports": "Reports & analytics",
 };
@@ -103,6 +106,16 @@ function BrandMark() {
 }
 
 function Navigation({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+  const [isOwner, setIsOwner] = useState(false);
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getUser().then(async ({ data }) => {
+      if (!data.user) return;
+      const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", data.user.id);
+      if (active) setIsOwner((roles ?? []).some((item) => item.role === "platform_owner"));
+    });
+    return () => { active = false; };
+  }, []);
   return (
     <nav aria-label="Product navigation" className="flex-1 px-3 py-6">
       {navigationSections.map((section) => (
@@ -112,6 +125,7 @@ function Navigation({ pathname, onNavigate }: { pathname: string; onNavigate?: (
           </p>
           <div className="space-y-1">
             {section.links.map(({ label, to, icon: Icon }) => {
+              if (to === "/owner" && !isOwner) return null;
               const active = pathname === to;
               return (
                 <Link
