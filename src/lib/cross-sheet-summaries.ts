@@ -12,6 +12,7 @@ export interface CrossSheetSummary {
   dimension: string;
   measures: string[];
   groups: CrossSheetGroup[];
+  grandTotals: { measure: string; sum: number; validValues: number }[];
 }
 const normalize = (value: string) => value.normalize("NFKC").toLowerCase()
   .replace(/[\u0640\u064b-\u065f\u0670]/g, "")
@@ -101,10 +102,18 @@ export function analyzeCrossSheetSummaries(sheets: AnalyzedSheet[]): CrossSheetS
           const groups = [...buckets].map(([value, bucket]) => ({
             value, rows: bucket.rows,
             totals: [...bucket.sums].map(([measure, result]) => ({ measure, ...result })),
-          })).sort((a, b) => b.rows - a.rows).slice(0, 10);
+          })).sort((a, b) => b.rows - a.rows);
+          const grandTotals = measures.map((measure) => {
+            const totals = [...buckets.values()].map((bucket) => bucket.sums.get(measure.name));
+            return {
+              measure: measure.name,
+              sum: totals.reduce((sum, total) => sum + (total?.sum ?? 0), 0),
+              validValues: totals.reduce((count, total) => count + (total?.validValues ?? 0), 0),
+            };
+          });
           if (groups.length) output.push({
             leftSheet: left.name, rightSheet: right.name, key: leftColumn,
-            dimension: dimension.name, measures: measures.map((measure) => measure.name), groups,
+            dimension: dimension.name, measures: measures.map((measure) => measure.name), groups, grandTotals,
           });
         }
       }
