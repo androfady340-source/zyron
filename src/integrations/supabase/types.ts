@@ -176,6 +176,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_owner_console_data: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      owner_update_subscription: {
+        Args: { _user_id: string; _plan_code: string; _status: string }
+        Returns: Json
+      }
+      review_payment_request: {
+        Args: { _request_id: string; _approve: boolean; _reason?: string | null }
+        Returns: Json
+      }
+      set_payment_phone: {
+        Args: { _phone: string }
+        Returns: undefined
+      }
       get_payment_phone: {
         Args: Record<PropertyKey, never>
         Returns: string
