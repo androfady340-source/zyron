@@ -87,7 +87,7 @@ function OwnerPage() {
   async function createPlan() {
     setBusyId("create-plan"); setError(""); setNotice("");
     const { error: createError } = await supabase.rpc("owner_create_plan", {
-      _code: newPlan.code.trim().toLowerCase().replace(/\\s+/g, "-"), _name: newPlan.name.trim(),
+      _code: newPlan.code.trim().toLowerCase().replace(/\s+/g, "-"), _name: newPlan.name.trim(),
       _price_egp: Number(newPlan.price), _monthly_limit: Number(newPlan.limit),
       _max_file_size_bytes: Number(newPlan.size) * 1024 * 1024, _trial_days: Number(newPlan.trial), _is_active: newPlan.active,
     });
