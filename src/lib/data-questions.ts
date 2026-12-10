@@ -100,10 +100,10 @@ export function answerCrossSheetQuestion(question: string, sheets: AnalyzedSheet
   const measurePatterns: Record<string, RegExp> = {
     outstanding: /(outstanding|receivable|balance_due|due_amount|unpaid|مستحق|متبقي|رصيد)/,
     collected: /(collected|payment|paid_amount|amount_paid|received_amount|collection|تحصيل|مدفوعات|المحصل|المدفوع)/,
-    credit: /(credit_limit|limit_credit|حد_ائتمان|حد_ائتماني)/,
-    transaction: /(transaction_value|transaction_amount|transaction_total|قيمة_المعاملة|قيمة_العملية|قيمة_الصفقة)/,
-    gross_revenue: /(gross_revenue|gross_sales|مبيعات_اجمالية|ايرادات_اجمالية)/,
-    net_revenue: /(net_revenue|net_sales|مبيعات_صافية|ايرادات_صافية)/,
+    credit: /(credit_limit|limit_credit|حد\\s+ائتمان|حد\\s+ائتماني)/,
+    transaction: /(transaction_value|transaction_amount|transaction_total|قيمة\\s+المعاملة|قيمة\\s+العملية|قيمة\\s+الصفقة)/,
+    gross_revenue: /(gross_revenue|gross_sales|مبيعات\\s+اجمالية|ايرادات\\s+اجمالية)/,
+    net_revenue: /(net_revenue|net_sales|مبيعات\\s+صافية|ايرادات\\s+صافية)/,
     revenue: /(revenue|sales|مبيعات|ايرادات)/,
   };
   const metric = summaries.flatMap((summary) => summary.measures.map((measure) => ({ summary, measure })))
