@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ZyronShell } from "@/components/zyron-shell";
 import { supabase } from "@/integrations/supabase/client";
+import { calculateBusinessMetrics } from "@/lib/business-metrics";
 import type { Tables } from "@/integrations/supabase/types";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -102,15 +103,17 @@ function CompanyDashboard() {
   const metrics = current ? {
     revenue: Number(current.monthly_revenue),
     costs: Number(current.monthly_costs),
-    profit: Number(current.monthly_revenue) - Number(current.monthly_costs),
-    margin: Number(current.monthly_revenue) > 0
-      ? (Number(current.monthly_revenue) - Number(current.monthly_costs)) / Number(current.monthly_revenue) * 100 : 0,
     cash: Number(current.cash_balance),
     customers: Number(current.customers_count),
     employees: Number(current.employees_count),
     orders: Number(current.orders_count),
-    averageOrder: Number(current.orders_count) > 0 ? Number(current.monthly_revenue) / Number(current.orders_count) : 0,
-    cashCoverage: Number(current.monthly_costs) > 0 ? Number(current.cash_balance) / Number(current.monthly_costs) : null,
+    ...calculateBusinessMetrics({
+      monthlyRevenue: Number(current.monthly_revenue),
+      monthlyCosts: Number(current.monthly_costs),
+      cashBalance: Number(current.cash_balance),
+      customersCount: Number(current.customers_count),
+      ordersCount: Number(current.orders_count),
+    }),
   } : null;
 
   async function executeReport() {
@@ -215,16 +218,16 @@ function CompanyDashboard() {
           </Card>
         ) : metrics && (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-lg font-semibold">{current.company_name}</h3><p className="text-xs text-muted-foreground">{current.industry || "Industry not specified"} · {new Date(current.period_month + "T00:00:00").toLocaleDateString("en", { month: "long", year: "numeric" })}</p></div><Badge variant={metrics.profit >= 0 ? "default" : "destructive"}>{metrics.profit >= 0 ? "Positive result" : "Operating loss"}</Badge></div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-lg font-semibold">{current.company_name}</h3><p className="text-xs text-muted-foreground">{current.industry || "Industry not specified"} · {new Date(current.period_month + "T00:00:00").toLocaleDateString("en", { month: "long", year: "numeric" })}</p></div><Badge variant={metrics.netOperatingResult >= 0 ? "default" : "destructive"}>{metrics.profit >= 0 ? "Positive result" : "Operating loss"}</Badge></div>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <Metric icon={CircleDollarSign} label="Monthly revenue" value={money(metrics.revenue)} />
               <Metric icon={Wallet} label="Monthly expenses" value={money(metrics.costs)} />
               <Metric icon={metrics.profit >= 0 ? ArrowUpRight : ArrowDownRight} label="Net operating result" value={money(metrics.profit)} />
-              <Metric icon={Activity} label="Profit margin" value={metrics.margin.toFixed(1) + "%"} />
+              <Metric icon={Activity} label="Profit margin" value={metrics.profitMarginPct.toFixed(1) + "%"} />
               <Metric icon={Wallet} label="Cash available" value={money(metrics.cash)} />
               <Metric icon={Users} label="Customers" value={count(metrics.customers)} />
               <Metric icon={Building2} label="Employees" value={count(metrics.employees)} />
-              <Metric icon={CircleDollarSign} label="Average order value" value={money(metrics.averageOrder)} />
+              <Metric icon={CircleDollarSign} label="Average order value" value={money((metrics.averageOrderValue ?? 0))} />
             </div>
             <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
               <Card className="p-5 shadow-none sm:p-6">
@@ -233,7 +236,7 @@ function CompanyDashboard() {
               </Card>
               <Card className="space-y-4 p-5 shadow-none sm:p-6">
                 <div><h3 className="font-semibold">Operating indicators</h3><p className="text-xs text-muted-foreground">Calculated from the figures you entered.</p></div>
-                <Indicator label="Cash coverage" value={metrics.cashCoverage === null ? "Not available" : metrics.cashCoverage.toFixed(1) + " months"} />
+                <Indicator label="Cash coverage" value={metrics.cashCoverageMonths === null ? "Not available" : metrics.cashCoverageMonths.toFixed(1) + " months"} />
                 <Indicator label="Orders / transactions" value={count(metrics.orders)} />
                 <Indicator label="Revenue per customer" value={metrics.customers > 0 ? money(metrics.revenue / metrics.customers) : "Not available"} />
                 <Indicator label="Expense ratio" value={metrics.revenue > 0 ? (metrics.costs / metrics.revenue * 100).toFixed(1) + "%" : "Not available"} />
