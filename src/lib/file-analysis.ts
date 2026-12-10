@@ -446,7 +446,7 @@ export async function readAndAnalyze(file: File): Promise<ReadAnalysisResult> {
       sheets = [{ name: "PDF content", table, analysis: analyzeTable(table) }];
     } catch (e) {
       if (e instanceof AnalysisError) throw e;
-      throw new AnalysisError("The PDF could not be read. Try exporting it again with selectable text, or convert it to CSV/XLSX.");
+      throw new AnalysisError(`The PDF could not be read: ${e instanceof Error ? e.message : "unknown PDF parser error"}. Try a PDF with selectable text, or convert it to CSV/XLSX.`);
     }
   } else if (kind === "xlsx") {
     try {
@@ -469,7 +469,7 @@ export async function readAndAnalyze(file: File): Promise<ReadAnalysisResult> {
       if (sheets.reduce((total, sheet) => total + sheet.analysis.rowCount, 0) > MAX_ROWS) {
         throw new AnalysisError("Local analysis supports up to 100,000 rows across an Excel workbook. Split this file and try again; no rows were silently omitted.");
       }
-    } catch(e) { if (e instanceof AnalysisError) throw e; throw new AnalysisError("This Excel file could not be opened. It may be damaged or password-protected."); }
+    } catch(e) { if (e instanceof AnalysisError) throw e; throw new AnalysisError(`This Excel file could not be opened: ${e instanceof Error ? e.message : "unknown parser error"}. It may be damaged or password-protected.`); }
   } else {
     const text=await file.text();
     const table=kind === "json" ? parseJson(text) : parseDelimited(text);
