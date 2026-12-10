@@ -1,90 +1,62 @@
-#  Zyron 
+# ZYRON — Intelligence Beyond Data
 
-# ZYRON — Project Foundation
+Premium business intelligence and data analytics SaaS built with React, TanStack Start, TypeScript, Supabase, and Vercel-compatible Nitro output.
 
-Build the foundation of **ZYRON**, a premium, enterprise-grade AI Business Intelligence and Data Analytics SaaS platform.
+## Current capabilities
 
-## Product Vision
-ZYRON helps businesses understand their data, discover insights, predict future outcomes, and make better decisions through an autonomous AI analyst.
+- Email/password authentication and private user accounts.
+- CSV, JSON, and XLSX file analysis in the browser.
+- Data quality checks, column profiling, trends, comparisons, cross-sheet analysis, and saved reports.
+- Subscription plans, usage limits, trial management, and manual payment requests.
+- Private payment receipt storage with owner-only review access.
+- Platform owner controls for plans, subscriptions, payment review, and audit history.
+- Opt-in AI analyst endpoint. AI responses require an OpenAI API key configured as a Supabase Edge Function secret; deterministic local analysis remains available without it.
 
-## Brand Identity
-- Brand: ZYRON
-- Tagline: Intelligence Beyond Data
-- Visual direction: Premium, futuristic, cinematic, enterprise-grade.
-- Colors: Midnight Navy, Electric Blue, Cyan, and Violet.
-- Typography: Modern, clean, highly legible.
-- Avoid generic AI-generated website aesthetics.
+## Stack
 
-## Technical Constraints
-- Build using Lovable.
-- Prepare the application for a dedicated Supabase project that will be created and connected manually later.
-- Do NOT create, connect, or replace any Supabase project automatically.
-- Do NOT use another existing Supabase project.
-- Do not introduce paid services or subscriptions.
-- Prefer free-tier and open-source technologies.
-- Keep integrations modular so they can be configured later.
-- Do not expose API keys or secrets in frontend code.
+- React 19 + TypeScript
+- TanStack Start / Router
+- Vite + Nitro (Vercel preset)
+- Supabase Auth, Postgres, RLS, Storage, and Edge Functions
+- Vitest
 
-## Product Architecture
-Prepare the application structure for:
-1. Authentication and user workspaces.
-2. Individual and company accounts.
-3. Data source management.
-4. AI analytics and conversational analysis.
-5. Interactive dashboards.
-6. Automated reports.
-7. Predictive analytics and forecasts.
-8. Intelligent alerts.
-9. Workflow automation.
-10. Subscription plans and usage limits.
-
-## Initial Scope
-Build the complete visual foundation:
-- Premium landing page.
-- Product navigation.
-- Responsive layouts.
-- Authentication screens.
-- Main application shell.
-- Dashboard interface with realistic demonstration data.
-- Data workspace interface.
-- AI analyst chat interface.
-- Reports and analytics navigation.
-
-Demonstration data must be clearly separated from real customer data.
-
-## Authentication Requirements
-- Email and password registration.
-- Immediate access after successful registration.
-- No email confirmation or activation-link requirement.
-- Prepare secure authentication architecture for later Supabase integration.
-- Include CAPTCHA and rate-limiting integration points.
-
-## Important Rules
-- Do not pretend that backend features are operational before their implementation.
-- Do not use fake AI responses as if they were real analysis.
-- Do not build a platform super-admin dashboard unless explicitly requested.
-- Keep components modular, maintainable, and scalable.
-- Prioritize excellent UX, accessibility, and mobile responsiveness.
-
-Start with the project foundation. Do not attempt to implement the entire platform in one pass.
-
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/6931b14e-a92c-4b65-8d1c-61f71a98a04b).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## Local development
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+bun install
+bun run dev
 ```
+
+## Verification
+
+```sh
+bun run test
+bun run typecheck
+bun run build
+```
+
+## Deploy to Vercel
+
+1. Import `androfady340-source/zyron` into Vercel.
+2. Keep the framework preset on TanStack Start (or let Vercel detect it).
+3. Use `bun install` as the install command and `bun run build` as the build command.
+4. Deploy a Preview first, then configure the production domain and deploy Production when ready.
+5. In Supabase Auth URL Configuration, add the Vercel preview/production URLs to the allowed redirect URLs. Set the Site URL to the production domain after it exists.
+6. Keep Supabase service-role keys out of browser code. The client currently uses the project's publishable key, which is intended for public clients and protected by RLS.
+
+## Enable the AI analyst
+
+Set `OPENAI_API_KEY` in Supabase Dashboard → Edge Functions → Secrets. Optionally set `OPENAI_MODEL` (defaults to `gpt-4.1-mini`). Never add the provider key to Vite variables or commit it to GitHub. The deployed `zyron-ai-analyst` function requires a valid signed-in user JWT.
+
+Until that secret is configured, the UI falls back to supported deterministic calculations and reports that AI is unavailable.
+
+## Payment receipts
+
+The `payment-receipts` bucket is private. It accepts JPEG, PNG, WEBP, and PDF receipts up to 5 MB. Users can upload and view only their own receipts; platform owners can generate short-lived signed links to review receipts.
+
+## Security notes
+
+- Keep RLS enabled on all exposed tables.
+- Never expose service-role or provider secrets in frontend bundles.
+- Manual payment approval activates subscriptions only after owner review.
+- AI sharing is opt-in and sends analysis summaries plus a small sample, not the original file.
