@@ -57,7 +57,9 @@ function OwnerPage() {
     setBusyId(id); setError(""); setNotice("");
     const reason = rejectReasons[id] ?? "";
     const { error: actionError } = await supabase.rpc("review_payment_request", {
-      _request_id: id, _approve: approve, _reason: approve ? undefined : reason,
+      _request_id: id,
+      _approve: approve,
+      ...(!approve ? { _reason: reason } : {}),
     });
     if (actionError) setError(actionError.message);
     else { setNotice(approve ? "Payment approved and subscription activated." : "Payment request rejected."); await load(); }
