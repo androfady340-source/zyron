@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
+  CreditCard,
   Database,
   LogOut,
   Menu,
@@ -20,6 +21,7 @@ const navigationSections: { title: string; links: { label: string; to: string; i
     title: "INTELLIGENCE",
     links: [
       { label: "Data workspace", to: "/workspace", icon: Database },
+      { label: "Plans & billing", to: "/billing", icon: CreditCard },
     ],
   },
 ];
@@ -27,6 +29,7 @@ const navigationSections: { title: string; links: { label: string; to: string; i
 const pageTitles: Record<string, string> = {
   "/dashboard": "Executive overview",
   "/workspace": "Data workspace",
+  "/billing": "Plans & billing",
   "/analyst": "AI analyst",
   "/reports": "Reports & analytics",
 };
