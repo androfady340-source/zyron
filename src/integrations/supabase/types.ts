@@ -176,6 +176,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_my_plan_usage: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          plan_code: string
+          subscription_status: string
+          monthly_limit: number
+          analyses_used: number
+          max_file_size_bytes: number
+          period_start: string
+          period_end: string
+          trial_ends_at: string | null
+        }[]
+      }
       is_workspace_member: {
         Args: { _user_id: string; _workspace_id: string }
         Returns: boolean
