@@ -100,8 +100,8 @@ export function answerCrossSheetQuestion(question: string, sheets: AnalyzedSheet
   const measurePatterns: Record<string, RegExp> = {
     outstanding: /(outstanding|receivable|balance due|due amount|unpaid|مستحق|متبقي|غير مدفوع|رصيد)/,
     collected: /(collected|payment|paid amount|amount paid|received amount|collection|تحصيل|مدفوعات|المحصل|المدفوع)/,
-    credit: /(credit limit|limit credit|حد\s+(?:ال)?ائتمان(?:ي)?)/,
-    transaction: /(transaction value|transaction amount|transaction total|قيمة\s+(?:ال)?معاملة|قيمة\s+(?:ال)?عملية|قيمة\s+(?:ال)?صفقة)/,
+    credit: /(credit limit|limit credit|حد.*ائتمان)/,
+    transaction: /(transaction value|transaction amount|transaction total|قيمة.*معامل|قيمة.*عملي|قيمة.*صفق)/,
     gross_revenue: /(gross revenue|gross sales|مبيعات\s+اجمالية|ايرادات\s+اجمالية|الايرادات\s+الاجمالية)/,
     net_revenue: /(net revenue|net sales|مبيعات\s+صافية|ايرادات\s+صافية|الايرادات\s+الصافية)/,
     revenue: /(revenue|sales|مبيعات|ايراد|ايرادات)/,
