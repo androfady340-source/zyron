@@ -403,7 +403,7 @@ function Results({
                   <table className="w-full min-w-[420px] text-left text-xs">
                     <thead className="text-muted-foreground"><tr><th className="py-2 pr-3">Group</th><th className="py-2 pr-3">Rows</th>{summary.measures.map((measure) => <th key={measure} className="py-2 pr-3">{measure} total</th>)}</tr></thead>
                     <tbody className="divide-y divide-border/60">
-                      {summary.groups.map((group) => (
+                      {summary.groups.slice(0, 10).map((group) => (
                         <tr key={group.value}>
                           <td className="py-2 pr-3 font-medium">{group.value}</td><td className="py-2 pr-3">{group.rows.toLocaleString()}</td>
                           {summary.measures.map((measure) => {
@@ -414,6 +414,7 @@ function Results({
                       ))}
                     </tbody>
                   </table>
+                  {summary.groups.length > 10 && <p className="mt-2 text-xs text-muted-foreground">Showing 10 of {summary.groups.length.toLocaleString()} groups. Totals and rankings use every group.</p>}
                 </div>
               </div>
             ))}
