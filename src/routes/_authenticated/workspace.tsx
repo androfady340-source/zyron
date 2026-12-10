@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { ZyronShell } from "@/components/zyron-shell";
 import { DataQuestions } from "@/components/data-questions";
+import { analyzeSheetRelationships } from "@/lib/cross-sheet-analysis";
 import {
   AnalysisError, detectFileKind, formatNumber, readAndAnalyze, type AnalyzedSheet, type Cell, type ReadAnalysisResult,
 } from "@/lib/file-analysis";
@@ -206,6 +207,7 @@ function Results({
   const { table, analysis: a } = sheet;
   const numeric = a.columns.filter((c) => c.type === "number");
   const filledPct = a.totalCells ? Math.round(((a.totalCells - a.missingCells) / a.totalCells) * 100) : 0;
+  const relationships = analyzeSheetRelationships(sheets);
 
   return (
     <div className="space-y-8 pb-10" data-testid="analysis-results">
@@ -235,6 +237,32 @@ function Results({
             ))}
           </div>
           <p className="mt-3 text-xs text-muted-foreground">Each worksheet is analyzed independently. Select a worksheet to inspect its own metrics and data quality.</p>
+        </Section>
+      )}
+
+      {sheets.length > 1 && (
+        <Section n={0} title="Cross-worksheet intelligence">
+          {relationships.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No shared, clearly identified key columns were found. ZYRON will not guess relationships from similar-looking text.</p>
+          ) : (
+            <div className="space-y-3">
+              {relationships.map((relationship) => (
+                <div key={`${relationship.leftSheet}-${relationship.rightSheet}-${relationship.leftColumn}`} className="rounded-md border border-border/70 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-medium">{relationship.leftSheet}.{relationship.leftColumn} ↔ {relationship.rightSheet}.{relationship.rightColumn}</p>
+                    <Badge variant={relationship.validated ? "default" : "outline"}>{relationship.validated ? "Validated unique-key match" : "Review relationship"}</Badge>
+                  </div>
+                  <div className="mt-3 grid gap-2 text-xs sm:grid-cols-4">
+                    <div><span className="text-muted-foreground">Matched keys</span><p className="mt-1 text-base font-semibold">{relationship.matchedKeys.toLocaleString()}</p></div>
+                    <div><span className="text-muted-foreground">Unmatched left keys</span><p className="mt-1 text-base font-semibold">{relationship.unmatchedLeftKeys.toLocaleString()}</p></div>
+                    <div><span className="text-muted-foreground">Unmatched right keys</span><p className="mt-1 text-base font-semibold">{relationship.unmatchedRightKeys.toLocaleString()}</p></div>
+                    <div><span className="text-muted-foreground">Duplicate keys (left / right)</span><p className="mt-1 text-base font-semibold">{relationship.duplicateLeftKeys.toLocaleString()} / {relationship.duplicateRightKeys.toLocaleString()}</p></div>
+                  </div>
+                  <p className="mt-2 text-xs text-muted-foreground">Key counts are based on distinct non-empty values. No source rows are changed or merged.</p>
+                </div>
+              ))}
+            </div>
+          )}
         </Section>
       )}
 
