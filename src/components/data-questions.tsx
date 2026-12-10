@@ -47,7 +47,7 @@ export function DataQuestions({ analysis, sheets = [] }: { analysis: FileAnalysi
         : compactAnalysis(analysis);
       const { data, error } = await supabase.functions.invoke("zyron-ai-analyst", { body: { question: prompt, dataset } });
       if (!error && typeof data?.answer === "string") {
-        setMessages((previous) => [...previous, { question: prompt, answer: data.answer, source: "ai" }].slice(-20));
+        setMessages((previous) => [...previous, { question: prompt, answer: data.answer, source: "ai" as const }].slice(-20));
         setAsking(false);
         return;
       }
@@ -55,7 +55,7 @@ export function DataQuestions({ analysis, sheets = [] }: { analysis: FileAnalysi
       setMessages((previous) => [...previous, {
         question: prompt,
         answer: local.supported ? `${local.text}\n\nAI service unavailable (${detail}). Showing the verified local calculation instead.` : `AI service unavailable: ${detail}\n\nThis question is not covered by the available local calculations.`,
-        source: local.supported ? "local" : "unsupported",
+        source: local.supported ? "local" as const : "unsupported" as const,
       }].slice(-20));
     } else {
       setMessages((previous) => [...previous, {
