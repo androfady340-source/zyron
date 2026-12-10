@@ -2,15 +2,47 @@ import { formatNumber, type FileAnalysis } from "@/lib/file-analysis";
 
 export interface DataAnswer { supported: boolean; text: string; }
 
-// Restricted intent matching, not an AI model. Unknown questions are never guessed.
+function clean(value: string): string {
+  return value.normalize("NFKC").toLowerCase()
+    .replace(/[\u0640\u064b-\u065f\u0670]/g, "")
+    .replace(/[\u0649]/g, "ي")
+    .replace(/[\u0623\uإ\uآ]/g, "ا")
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+function normalizeQuestion(value: string): string {
+  let q = clean(value);
+  const aliases: Array<[RegExp, string]> = [
+    [/(توقع|تنبؤ|تنبأ|توقعات|الشهر القادم|بكره|غدا|غداً)/g, " forecast "],
+    [/(اجمالي|مجموع|احسب|جمع)/g, " total "],
+    [/(متوسط|معدل)/g, " average "],
+    [/(وسيط)/g, " median "],
+    [/(اعلى|اكبر|اقصى)/g, " maximum "],
+    [/(اقل|اصغر|ادنى)/g, " minimum "],
+    [/(اتجاه|اتجاهات|تطور|على مدار الوقت|عبر الزمن)/g, " trend "],
+    [/(ارتباط|العلاقه|علاقة)/g, " correlation "],
+    [/(ناقص|ناقصة|مفقود|مفقودة|فارغ|فارغة|خالي)/g, " missing "],
+    [/(مكرر|مكررة|تكرار|تكرارات)/g, " duplicate "],
+    [/(شاذ|شاذة|متطرف|متطرفة|غير طبيعي|غير طبيعية)/g, " outlier "],
+    [/(صفوف|سجلات|عدد السجلات)/g, " rows "],
+    [/(اعمدة|حقول)/g, " columns "],
+    [/(انواع|هيكل)/g, " schema "],
+    [/(توصيات|اقتراحات|الخطوات التالية)/g, " recommendations "],
+  ];
+  for (const [pattern, replacement] of aliases) q = q.replace(pattern, replacement);
+  return q.replace(/\s+/g, " ").trim();
+}
+
+// Restricted deterministic intent matching, not an AI model. Unknown questions are never guessed.
 export function answerDataQuestion(question: string, a: FileAnalysis): DataAnswer {
-  const q = question.trim().toLowerCase();
+  const q = normalizeQuestion(question);
+  const raw = clean(question);
   const answer = (text: string): DataAnswer => ({ supported: true, text });
   const unsupported = (text: string): DataAnswer => ({ supported: false, text });
   if (!q) return unsupported("Enter a question about this file.");
   if (/\b(forecast|predict|why|cause|tomorrow|next month)\b/.test(q))
     return unsupported("This analysis cannot support predictions or causal explanations. No AI provider is connected, and the file alone does not establish why something happened.");
-  if (/\b(for|where|when|only|excluding|without|between|greater|less|above|below|filter|group|by|if|before|after)\b/.test(q))
+  if (/\b(for|where|when|only|excluding|without|between|greater|less|above|below|filter|group|by|if|before|after|حسب|لكل|بين|باستثناء|فقط)\b/.test(q))
     return unsupported("Filtered or grouped questions are not supported by local chat. No calculation has been guessed; use the full-file statistics shown above.");
   if (/\b(recommend|recommendations|next steps)\b/.test(q)) return answer(a.recommendations.join("\n"));
   if (/\b(correlation|correlations|correlated)\b/.test(q)) return a.correlations.length
@@ -19,7 +51,10 @@ export function answerDataQuestion(question: string, a: FileAnalysis): DataAnswe
   if (/\b(trend|trends|over time)\b/.test(q)) return a.trend
     ? answer(`Totals for ${a.trend.valueColumn}, grouped by ${a.trend.dateColumn}:\n${a.trend.points.map((p) => `${p.period}: ${formatNumber(p.value)}`).join("\n")}`)
     : unsupported("No time trend is supported by this file. A valid date column, numeric measure, and at least two periods are needed.");
-  const matched = a.columns.filter((c) => q.includes(c.name.toLowerCase()));
+  const matched = a.columns.filter((c) => {
+    const name = clean(c.name);
+    return name.length > 0 && (raw.includes(name) || q.includes(name));
+  });
   if (/\b(missing|empty|null)\b/.test(q)) return answer(matched.length
     ? matched.map((c) => `${c.name}: ${c.missing} missing values out of ${a.rowCount} rows.`).join("\n")
     : `${a.missingCells} missing cells out of ${a.totalCells}; ${a.emptyRows} completely empty rows.`);
@@ -33,13 +68,10 @@ export function answerDataQuestion(question: string, a: FileAnalysis): DataAnswe
     if (matched.length !== 1) return unsupported("Name exactly one column for this calculation so I do not guess which measure you mean.");
     const c = matched[0];
     if (!c || c.type !== "number") return unsupported("That column is not numeric. Totals and averages are unsupported; identifiers are not treated as measures.");
-    const escaped = c.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const pattern = new RegExp(`^(?:(?:what is|what's|calculate|show(?: me)?)\\s+)?(?:the\\s+)?(?:total|sum|average|mean|median|min|minimum|max|maximum|highest|lowest)(?:\\s+(?:of|in))?\\s+["“]?${escaped}["”]?\\??$`);
-    if (!pattern.test(q)) return unsupported("This question is outside the supported full-column calculations. Ask for one total, average, median, minimum, or maximum and name its column.");
-    const key = /\b(average|mean)\b/.test(q) ? "average" : /\bmedian\b/.test(q) ? "median" : /\b(min|minimum|lowest)\b/.test(q) ? "min" : /\b(max|maximum|highest)\b/.test(q) ? "max" : "sum";
-    const value = c[key];
+    const operation = /\b(average|mean)\b/.test(q) ? "average" : /\bmedian\b/.test(q) ? "median" : /\b(min|minimum|lowest)\b/.test(q) ? "min" : /\b(max|maximum|highest)\b/.test(q) ? "max" : "sum";
+    const value = c[operation];
     if (value === undefined || !Number.isFinite(value)) return unsupported("This calculation is unavailable for the selected column.");
-    return answer(`${c.name} — ${key === "sum" ? "total" : key}: ${formatNumber(value)} from ${c.numericCount} numeric values. Missing or invalid values are excluded; duplicates are included.`);
+    return answer(`${c.name} — ${operation === "sum" ? "total" : operation}: ${formatNumber(value)} from ${c.numericCount} numeric values. Missing or invalid values are excluded; duplicates are included.`);
   }
   if (/\b(rows|records)\b/.test(q)) return answer(`This file contains ${a.rowCount} data rows, including ${a.emptyRows} empty rows and ${a.duplicateRows} duplicate rows.`);
   if (/\b(columns|types|schema)\b/.test(q)) return answer(a.columns.map((c) => `${c.name}: ${c.type}`).join("\n"));
