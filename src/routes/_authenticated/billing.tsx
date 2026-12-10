@@ -100,7 +100,6 @@ function BillingPage() {
       _idempotency_key: crypto.randomUUID(),
     });
     if (paymentError) {
-      await supabase.storage.from("payment-receipts").remove([receiptPath]);
       setError(paymentError.message);
     } else {
       setMessage("Payment request submitted. Your plan activates after the platform owner verifies the transaction reference and approves the transfer.");
