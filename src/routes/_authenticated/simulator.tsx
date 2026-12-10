@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { BrainCircuit, Calculator, Clock3, RefreshCw, Save, Sparkles, TrendingUp, Wallet } from "lucide-react";
+import { AlertTriangle, Calculator, CheckCircle2, Clock3, RefreshCw, Save, TrendingUp, Wallet } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+
 import { ZyronShell } from "@/components/zyron-shell";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
@@ -90,9 +90,6 @@ function SimulatorPage() {
   const [saved, setSaved] = useState<SavedSimulation[]>([]);
   const [loadingSaved, setLoadingSaved] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [askingAI, setAskingAI] = useState(false);
-  const [aiAnswer, setAiAnswer] = useState("");
-  const [question, setQuestion] = useState("Which scenario is most resilient, and what assumptions should I validate before making this decision?");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const scenarios = useMemo(() => buildScenarios(inputs), [inputs]);
@@ -138,30 +135,9 @@ function SimulatorPage() {
     setSaving(false);
   }
 
-  async function askAI() {
-    if (!question.trim() || askingAI) return;
-    setAskingAI(true); setError(""); setAiAnswer("");
-    const { data, error: aiError } = await supabase.functions.invoke("zyron-ai-analyst", {
-      body: {
-        question: question.trim(),
-        dataset: {
-          purpose: "Business scenario simulation",
-          warning: "All scenarios are hypothetical calculations based only on user-entered assumptions. They are not forecasts or guarantees.",
-          baseline: inputs,
-          scenarios,
-          methodology: "Monthly revenue and costs are adjusted by the scenario percentages. Monthly operating result equals adjusted revenue minus adjusted costs. Horizon result assumes the same monthly run-rate throughout the selected horizon. No seasonality, tax, debt, working capital, or market feedback is modeled.",
-        },
-      },
-    });
-    if (aiError || typeof data?.answer !== "string") setError(data?.error || aiError?.message || "AI analysis is unavailable. Check the AI provider configuration.");
-    else setAiAnswer(data.answer);
-    setAskingAI(false);
-  }
-
   function openSaved(record: SavedSimulation) {
     if (record.inputs && typeof record.inputs === "object" && !Array.isArray(record.inputs)) {
       setInputs({ ...initialInputs, ...(record.inputs as unknown as Partial<SimulationInputs>) });
-      setAiAnswer("");
       setNotice("Loaded saved scenario: " + record.name);
     }
   }
@@ -178,7 +154,7 @@ function SimulatorPage() {
             <h2 className="font-display text-2xl font-semibold sm:text-3xl">Business Reality Simulator</h2>
             <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Build a simple model of your business. Change assumptions, pressure-test decisions, and compare possible outcomes before you commit.</p>
           </div>
-          <Button variant="outline" size="sm" onClick={() => { setInputs(initialInputs); setAiAnswer(""); setNotice("Model reset to sample assumptions."); }}>
+          <Button variant="outline" size="sm" onClick={() => { setInputs(initialInputs); setNotice("Model reset to sample assumptions."); }}>
             <RefreshCw className="mr-2 size-4" /> Reset model
           </Button>
         </div>
@@ -263,18 +239,33 @@ function SimulatorPage() {
 
         <Card className="border-violet/25 bg-card p-5 shadow-none sm:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-md border border-violet/30 bg-violet/10 text-violet"><BrainCircuit className="size-5" /></span><div><h3 className="font-semibold">ZYRON Decision Intelligence</h3><p className="text-xs text-muted-foreground">Ask AI to challenge your assumptions and explain trade-offs.</p></div></div>
-            <Badge variant="outline" className="border-violet/40 text-violet">AI insight</Badge>
+            <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-md border border-violet/30 bg-violet/10 text-violet"><Calculator className="size-5" /></span><div><h3 className="font-semibold">Decision brief</h3><p className="text-xs text-muted-foreground">A transparent assessment calculated directly from your inputs.</p></div></div>
+            <Badge variant="outline" className="border-violet/40 text-violet">Rule-based analysis</Badge>
           </div>
-          <Textarea value={question} onChange={(event) => setQuestion(event.target.value)} rows={2} maxLength={1000} />
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Button onClick={() => void askAI()} disabled={askingAI || !question.trim()}><Sparkles className="mr-2 size-4" />{askingAI ? "Thinking…" : "Generate decision insight"}</Button>
+          <div className="grid gap-3 md:grid-cols-2">
+            <div className="rounded-lg border border-border/70 bg-background/40 p-4">
+              <div className="mb-2 flex items-center gap-2 text-sm font-medium">{expected.monthlyProfit >= 0 ? <CheckCircle2 className="size-4 text-emerald-500" /> : <AlertTriangle className="size-4 text-destructive" />} Operating position</div>
+              <p className="text-sm text-muted-foreground">{expected.monthlyProfit >= 0 ? "Your expected case produces a monthly operating surplus of " + money(expected.monthlyProfit) + "." : "Your expected case produces a monthly operating deficit of " + money(Math.abs(expected.monthlyProfit)) + ". Review costs, pricing, or revenue assumptions before committing."}</p>
+            </div>
+            <div className="rounded-lg border border-border/70 bg-background/40 p-4">
+              <div className="mb-2 flex items-center gap-2 text-sm font-medium"><AlertTriangle className="size-4 text-amber-500" /> Downside resilience</div>
+              <p className="text-sm text-muted-foreground">{scenarios[0].monthlyProfit >= 0 ? "The business remains operationally profitable in the modeled downside case." : "The downside case turns loss-making. Stress-test cash availability and identify costs that can be reduced quickly."}</p>
+            </div>
+            <div className="rounded-lg border border-border/70 bg-background/40 p-4">
+              <div className="mb-2 text-sm font-medium">Margin assessment</div>
+              <p className="text-sm text-muted-foreground">{expected.marginPct >= 20 ? "The expected operating margin is " + number(expected.marginPct) + "%; check whether this level is sustainable under the downside assumptions." : expected.marginPct >= 0 ? "The expected operating margin is " + number(expected.marginPct) + "%; even modest cost increases could materially reduce the surplus." : "The expected margin is negative (" + number(expected.marginPct) + "%). The current assumptions do not cover operating costs."}</p>
+            </div>
+            <div className="rounded-lg border border-border/70 bg-background/40 p-4">
+              <div className="mb-2 text-sm font-medium">What to validate next</div>
+              <p className="text-sm text-muted-foreground">Validate sales volume, realized pricing, supplier costs, and the timing of cash collection. Compare actual monthly results with these assumptions.</p>
+            </div>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
             <Button variant="outline" onClick={() => void saveSimulation()} disabled={saving}><Save className="mr-2 size-4" />{saving ? "Saving…" : "Save scenario"}</Button>
           </div>
-          {aiAnswer && <div className="mt-4 whitespace-pre-wrap rounded-lg border border-violet/25 bg-violet/5 p-4 text-sm leading-relaxed">{aiAnswer}</div>}
           {notice && <p className="mt-3 text-xs text-emerald-500" role="status">{notice}</p>}
           {error && <p className="mt-3 text-xs text-destructive" role="alert">{error}</p>}
-          <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">AI receives the assumptions and calculated scenario summaries shown here, not uploaded source files. Treat recommendations as decision support, not financial guarantees.</p>
+          <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">This assessment uses fixed rules and the figures entered above. It is a scenario aid, not a forecast or a guarantee.</p>
         </Card>
 
         <Card className="border-border/80 bg-card p-5 shadow-none sm:p-6">
