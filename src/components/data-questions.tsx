@@ -3,15 +3,17 @@ import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { answerDataQuestion } from "@/lib/data-questions";
-import type { FileAnalysis } from "@/lib/file-analysis";
+import type { AnalyzedSheet, FileAnalysis } from "@/lib/file-analysis";
+import { answerCrossSheetQuestion } from "@/lib/data-questions";
 
-export function DataQuestions({ analysis }: { analysis: FileAnalysis }) {
+export function DataQuestions({ analysis, sheets = [] }: { analysis: FileAnalysis; sheets?: AnalyzedSheet[] }) {
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<{ question: string; answer: string; supported: boolean }[]>([]);
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!question.trim()) return;
-    const result = answerDataQuestion(question, analysis);
+    const crossSheet = sheets.length > 1 ? answerCrossSheetQuestion(question, sheets) : { supported: false, text: "" };
+    const result = crossSheet.supported ? crossSheet : answerDataQuestion(question, analysis);
     setMessages((previous) => [...previous, { question: question.trim(), answer: result.text, supported: result.supported }].slice(-20));
     setQuestion("");
   }
