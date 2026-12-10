@@ -412,20 +412,20 @@ export async function readAndAnalyze(file: File): Promise<ReadAnalysisResult> {
       pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.mjs";
       const document = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
       if (document.numPages > 100) throw new AnalysisError("This PDF has more than 100 pages. Split it into smaller files.");
-      const lines: { y: number; x: number; width: number; text: string }[] = [];
+      const lines: { page: number; y: number; x: number; width: number; text: string }[] = [];
       for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {
         const page = await document.getPage(pageNumber);
         const content = await page.getTextContent();
         for (const item of content.items) {
           if (!("str" in item) || !item.str.trim()) continue;
           const transform = item.transform;
-          lines.push({ y: Math.round(transform[5] / 2) * 2, x: transform[4], width: item.width, text: item.str.trim() });
+          lines.push({ page: pageNumber, y: Math.round(transform[5] / 2) * 2, x: transform[4], width: item.width, text: item.str.trim() });
         }
       }
       if (!lines.length) throw new AnalysisError("This PDF contains no selectable text. Scanned/image-only PDFs need OCR and cannot be analyzed yet.");
-      const grouped = new Map<number, typeof lines>();
-      for (const item of lines) grouped.set(item.y, [...(grouped.get(item.y) ?? []), item]);
-      const textRows = [...grouped.entries()].sort((a, b) => b[0] - a[0]).map(([, items]) => {
+      const grouped = new Map<string, typeof lines>();
+      for (const item of lines) { const key = `${item.page}:${item.y}`; grouped.set(key, [...(grouped.get(key) ?? []), item]); }
+      const textRows = [...grouped.entries()].sort((a, b) => { const [ap, ay] = a[0].split(":").map(Number); const [bp, by] = b[0].split(":").map(Number); return (ap ?? 0) - (bp ?? 0) || (by ?? 0) - (ay ?? 0); }).map(([, items]) => {
         const ordered = items.sort((a, b) => a.x - b.x);
         let row = "";
         let previousEnd = Number.NEGATIVE_INFINITY;
