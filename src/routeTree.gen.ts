@@ -108,7 +108,7 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/auth' | '/analyst' | '/dashboard' | '/reports' | '/workspace' | '/billing' | '/owner' | '/simulator'
+    '/' | '/auth' | '/analyst' | '/dashboard' | '/reports' | '/workspace' | '/billing' | '/owner' | '/simulator' | '/simulator'
   fileRoutesByTo: FileRoutesByTo
   to: '/' | '/auth' | '/analyst' | '/dashboard' | '/reports' | '/workspace' | '/billing' | '/owner' | '/simulator' | '/billing' | '/owner'
   id:
