@@ -126,10 +126,11 @@ export function formatNumber(n: number): string {
 type SemanticKind = "identifier" | "date" | "number" | "percent" | "other";
 const normalizedName = (name: string) => name.normalize("NFKC").toLowerCase()
   .replace(/[\u0640\u064b-\u065f\u0670]/g, "")
+  .replace(/[أإآ]/g, "ا")
   .replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_|_$/g, "");
 function semanticKind(name: string): SemanticKind {
   const normalized = normalizedName(name);
-  const tokens = normalized.split("_");
+  const tokens = normalized.split("_").map((token) => token.replace(/^ال/, ""));
   if (isIdentifier(name) || /(^|_)(sku|order_number|order_no|invoice_number|invoice_no|transaction_number|transaction_no)(_|$)/.test(normalized)) return "identifier";
   if (tokens.some((token) => ["date", "datetime", "timestamp", "time", "created", "updated", "ordered", "placed", "تاريخ", "وقت", "انشاء", "تحديث"].includes(token))) return "date";
   if (tokens.some((token) => ["percent", "percentage", "pct", "نسبة", "مئوية"].includes(token))) return "percent";
