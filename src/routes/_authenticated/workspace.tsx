@@ -1,9 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { DragEvent, ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import {
-  AlertTriangle, CheckCircle2, FileSpreadsheet, Lightbulb, Loader2, RotateCcw, Sparkles, Upload, XCircle,
+  AlertTriangle, CheckCircle2, FileSpreadsheet, History, Lightbulb, Loader2, RotateCcw, Sparkles, Trash2, Upload, XCircle,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { ZyronShell } from "@/components/zyron-shell";
+import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
+import { serializeAnalysisForHistory } from "@/lib/analysis-history";
 import { DataQuestions } from "@/components/data-questions";
 import { analyzeSheetRelationships } from "@/lib/cross-sheet-analysis";
 import { analyzeCrossSheetSummaries } from "@/lib/cross-sheet-summaries";
@@ -33,6 +36,15 @@ export const Route = createFileRoute("/_authenticated/workspace")({
 });
 
 type Status = "idle" | "ready" | "working" | "done" | "error";
+type HistoryRecord = {
+  id: string; file_name: string; file_type: string | null; row_count: number | null;
+  created_at: string; analysis_results: Json;
+};
+type SavedSheetSummary = {
+  name: string; rowCount: number; columnCount: number;
+  columns: { name: string; type: string; sum?: number; average?: number; missing: number; distinct: number }[];
+  findings: string[]; recommendations: string[];
+};
 
 const steps = ["Reading and checking the file", "Analysis complete"];
 
@@ -45,6 +57,68 @@ export function WorkspacePage() {
   const [dragging, setDragging] = useState(false);
   const [result, setResult] = useState<ReadAnalysisResult | null>(null);
   const [selectedSheetIndex, setSelectedSheetIndex] = useState(0);
+  const [history, setHistory] = useState<HistoryRecord[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyHasMore, setHistoryHasMore] = useState(false);
+  const [historyError, setHistoryError] = useState("");
+  const [saveStatus, setSaveStatus] = useState("");
+  const [selectedHistory, setSelectedHistory] = useState<HistoryRecord | null>(null);
+
+  async function loadHistory(reset = false) {
+    setHistoryLoading(true);
+    setHistoryError("");
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) throw new Error("Your session could not be verified. Sign in again to view saved reports.");
+      const from = reset ? 0 : history.length;
+      const { data, error: queryError } = await supabase.from("analyses")
+        .select("id,file_name,file_type,row_count,created_at,analysis_results")
+        .order("created_at", { ascending: false }).range(from, from + 9);
+      if (queryError) throw queryError;
+      const records = (data ?? []) as HistoryRecord[];
+      setHistory((current) => reset ? records : [...current, ...records]);
+      setHistoryHasMore(records.length === 10);
+    } catch (e) {
+      setHistoryError(e instanceof Error ? e.message : "Saved reports could not be loaded.");
+    } finally {
+      setHistoryLoading(false);
+    }
+  }
+
+  useEffect(() => { void loadHistory(true); }, []);
+
+  async function saveHistory(nextFile: File, out: ReadAnalysisResult) {
+    setSaveStatus("Saving private report…");
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) throw new Error("Sign in again to save this report.");
+      const payload = serializeAnalysisForHistory(out);
+      const { data, error: insertError } = await supabase.from("analyses").insert({
+        user_id: authData.user.id,
+        file_name: nextFile.name,
+        file_type: nextFile.name.split(".").pop()?.toLowerCase() ?? null,
+        row_count: payload.row_count,
+        analysis_results: payload.analysis_results,
+        charts: payload.charts,
+        findings: payload.findings,
+        recommendations: payload.recommendations,
+      }).select("id,file_name,file_type,row_count,created_at,analysis_results").single();
+      if (insertError) throw insertError;
+      setHistory((current) => [data as HistoryRecord, ...current].slice(0, 10));
+      setSelectedHistory(data as HistoryRecord);
+      setSaveStatus("Report saved securely to your account.");
+    } catch (e) {
+      setSaveStatus("Analysis finished, but saving failed: " + (e instanceof Error ? e.message : "Unknown error"));
+    }
+  }
+
+  async function deleteHistory(record: HistoryRecord) {
+    if (!window.confirm("Delete the saved report “" + record.file_name + "”? This cannot be undone.")) return;
+    const { error: deleteError } = await supabase.from("analyses").delete().eq("id", record.id);
+    if (deleteError) { setHistoryError(deleteError.message); return; }
+    setHistory((current) => current.filter((item) => item.id !== record.id));
+    if (selectedHistory?.id === record.id) setSelectedHistory(null);
+  }
 
   function pick(next: File | undefined) {
     if (!next || status === "working") return;
@@ -64,6 +138,7 @@ export function WorkspacePage() {
       const out = await readAndAnalyze(file);
       setStep(1);
       setResult(out); setSelectedSheetIndex(0); setStatus("done");
+      void saveHistory(file, out);
     } catch (e) {
       setError(e instanceof AnalysisError ? e.message : "Something went wrong while reading this file. Please check the file and try again.");
       setStatus("error");
@@ -142,6 +217,54 @@ export function WorkspacePage() {
             </div>
           )}
         </Card>
+
+        <section className="space-y-3" aria-labelledby="saved-reports-heading">
+          <div className="flex items-center justify-between gap-3">
+            <h3 id="saved-reports-heading" className="flex items-center gap-2 text-base font-semibold"><History className="size-4 text-electric" /> Saved reports</h3>
+            <span className="text-xs text-muted-foreground">Private to your account</span>
+          </div>
+          <Card className="border-border/80 bg-card p-4 shadow-none sm:p-5">
+            {historyLoading && history.length === 0 ? <p className="text-sm text-muted-foreground">Loading your reports…</p> :
+              history.length === 0 ? <p className="text-sm text-muted-foreground">No saved reports yet. Successful analyses are saved here automatically.</p> :
+              <div className="divide-y divide-border/70">
+                {history.map((record) => (
+                  <div key={record.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{record.file_name}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{record.row_count?.toLocaleString() ?? "—"} rows · {new Date(record.created_at).toLocaleString()} · {record.file_type?.toUpperCase() ?? "FILE"}</p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Button size="sm" variant={selectedHistory?.id === record.id ? "secondary" : "outline"} onClick={() => setSelectedHistory(record)}>{selectedHistory?.id === record.id ? "Opened" : "Open report"}</Button>
+                      <Button size="sm" variant="ghost" aria-label={"Delete " + record.file_name} onClick={() => void deleteHistory(record)}><Trash2 className="size-4" /></Button>
+                    </div>
+                  </div>
+                ))}
+              </div>}
+            {historyError && <p role="alert" className="mt-3 text-xs text-destructive">{historyError}</p>}
+            {historyHasMore && <Button className="mt-4 w-full" variant="outline" size="sm" onClick={() => void loadHistory(false)} disabled={historyLoading}>{historyLoading ? "Loading…" : "Load more reports"}</Button>}
+          </Card>
+          {saveStatus && <p role="status" className="text-xs text-muted-foreground">{saveStatus}</p>}
+          {selectedHistory && (
+            <Card className="space-y-4 border-electric/20 bg-card p-4 shadow-none sm:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div><p className="text-xs uppercase tracking-wider text-electric">Saved analysis</p><h4 className="mt-1 text-lg font-semibold">{selectedHistory.file_name}</h4></div>
+                <Button size="sm" variant="ghost" onClick={() => setSelectedHistory(null)}>Close report</Button>
+              </div>
+              {((selectedHistory.analysis_results as { sheets?: SavedSheetSummary[] })?.sheets ?? []).map((savedSheet) => (
+                <div key={savedSheet.name} className="space-y-3 border-t border-border/70 pt-4">
+                  <div><h5 className="text-sm font-semibold">{savedSheet.name}</h5><p className="text-xs text-muted-foreground">{savedSheet.rowCount.toLocaleString()} rows · {savedSheet.columnCount} columns</p></div>
+                  <div className="overflow-x-auto"><table className="w-full min-w-[440px] text-left text-xs">
+                    <thead className="text-muted-foreground"><tr><th className="py-2 pr-3">Column</th><th className="py-2 pr-3">Type</th><th className="py-2 pr-3">Missing</th><th className="py-2 pr-3">Distinct</th><th className="py-2 pr-3">Total</th><th className="py-2">Average</th></tr></thead>
+                    <tbody className="divide-y divide-border/60">{savedSheet.columns.map((column) => <tr key={column.name}><td className="py-2 pr-3 font-medium">{column.name}</td><td className="py-2 pr-3">{column.type}</td><td className="py-2 pr-3">{column.missing}</td><td className="py-2 pr-3">{column.distinct}</td><td className="py-2 pr-3">{column.sum === undefined ? "—" : formatNumber(column.sum)}</td><td className="py-2">{column.average === undefined ? "—" : formatNumber(column.average)}</td></tr>)}</tbody>
+                  </table></div>
+                  {savedSheet.findings.length > 0 && <div><p className="text-xs font-semibold">Findings</p><ul className="mt-1 list-disc space-y-1 pl-5 text-xs text-muted-foreground">{savedSheet.findings.map((finding, index) => <li key={index}>{finding}</li>)}</ul></div>}
+                  {savedSheet.recommendations.length > 0 && <div><p className="text-xs font-semibold">Recommendations</p><ul className="mt-1 list-disc space-y-1 pl-5 text-xs text-muted-foreground">{savedSheet.recommendations.map((recommendation, index) => <li key={index}>{recommendation}</li>)}</ul></div>}
+                </div>
+              ))}
+              <p className="border-t border-border/70 pt-3 text-xs text-muted-foreground">Saved report contains computed summaries only. Original file contents and preview rows were never stored.</p>
+            </Card>
+          )}
+        </section>
 
         {status === "idle" && (
           <p className="py-6 text-center text-sm text-muted-foreground">No file yet. Your results will appear here.</p>
