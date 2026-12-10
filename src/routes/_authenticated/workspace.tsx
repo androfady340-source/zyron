@@ -96,6 +96,7 @@ export function WorkspacePage() {
       const { data, error: insertError } = await supabase.from("analyses").insert({
         user_id: authData.user.id,
         file_name: nextFile.name,
+        file_size_bytes: nextFile.size,
         file_type: nextFile.name.split(".").pop()?.toLowerCase() ?? null,
         row_count: payload.row_count,
         analysis_results: payload.analysis_results,
