@@ -14,39 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      plans: {
-        Row: {
-          code: string
-          name: string
-          price_egp: number
-          monthly_analysis_limit: number
-          max_file_size_bytes: number
-          trial_days: number
-          is_active: boolean
-          updated_at: string
-        }
-        Insert: {
-          code: string
-          name: string
-          price_egp?: number
-          monthly_analysis_limit?: number
-          max_file_size_bytes?: number
-          trial_days?: number
-          is_active?: boolean
-          updated_at?: string
-        }
-        Update: {
-          code?: string
-          name?: string
-          price_egp?: number
-          monthly_analysis_limit?: number
-          max_file_size_bytes?: number
-          trial_days?: number
-          is_active?: boolean
-          updated_at?: string
-        }
-        Relationships: []
-      }
       analyses: {
         Row: {
           analysis_results: NonNullable<Json>
@@ -90,30 +57,196 @@ export type Database = {
         }
         Relationships: []
       }
-      simulations: {
+      app_settings: {
         Row: {
-          id: string
-          user_id: string
-          name: string
-          inputs: Json
-          results: Json
-          created_at: string
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: string
         }
+        ComputedFields: never
         Insert: {
-          id?: string
-          user_id: string
-          name: string
-          inputs?: Json
-          results?: Json
-          created_at?: string
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value: string
         }
         Update: {
-          id?: string
-          user_id?: string
-          name?: string
-          inputs?: Json
-          results?: Json
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: string
+        }
+        Relationships: []
+      }
+      audit_logs: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          details: NonNullable<Json>
+          entity_id: string | null
+          entity_type: string
+          id: number
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
           created_at?: string
+          details?: NonNullable<Json>
+          entity_id?: string | null
+          entity_type: string
+          id?: never
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          entity_id?: string | null
+          entity_type?: string
+          id?: never
+        }
+        Relationships: []
+      }
+      business_metrics: {
+        Row: {
+          cash_balance: number
+          company_name: string
+          created_at: string
+          customers_count: number
+          employees_count: number
+          id: string
+          industry: string
+          monthly_costs: number
+          monthly_revenue: number
+          notes: string
+          orders_count: number
+          period_month: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cash_balance?: number
+          company_name: string
+          created_at?: string
+          customers_count?: number
+          employees_count?: number
+          id?: string
+          industry?: string
+          monthly_costs?: number
+          monthly_revenue?: number
+          notes?: string
+          orders_count?: number
+          period_month: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          cash_balance?: number
+          company_name?: string
+          created_at?: string
+          customers_count?: number
+          employees_count?: number
+          id?: string
+          industry?: string
+          monthly_costs?: number
+          monthly_revenue?: number
+          notes?: string
+          orders_count?: number
+          period_month?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      payment_requests: {
+        Row: {
+          amount_egp: number
+          created_at: string
+          id: string
+          idempotency_key: string
+          plan_code: string
+          receipt_path: string | null
+          review_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          transaction_reference: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_egp: number
+          created_at?: string
+          id?: string
+          idempotency_key: string
+          plan_code: string
+          receipt_path?: string | null
+          review_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          transaction_reference: string
+          user_id: string
+        }
+        Update: {
+          amount_egp?: number
+          created_at?: string
+          id?: string
+          idempotency_key?: string
+          plan_code?: string
+          receipt_path?: string | null
+          review_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          transaction_reference?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_requests_plan_code_fkey"
+            columns: ["plan_code"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      plans: {
+        Row: {
+          code: string
+          is_active: boolean
+          max_file_size_bytes: number
+          monthly_analysis_limit: number
+          name: string
+          price_egp: number
+          trial_days: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          is_active?: boolean
+          max_file_size_bytes: number
+          monthly_analysis_limit: number
+          name: string
+          price_egp?: number
+          trial_days?: number
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          is_active?: boolean
+          max_file_size_bytes?: number
+          monthly_analysis_limit?: number
+          name?: string
+          price_egp?: number
+          trial_days?: number
+          updated_at?: string
         }
         Relationships: []
       }
@@ -141,6 +274,79 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      simulations: {
+        Row: {
+          created_at: string
+          id: string
+          inputs: NonNullable<Json>
+          name: string
+          results: NonNullable<Json>
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          inputs?: NonNullable<Json>
+          name: string
+          results?: NonNullable<Json>
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          inputs?: NonNullable<Json>
+          name?: string
+          results?: NonNullable<Json>
+          user_id?: string
+        }
+        Relationships: []
+      }
+      subscriptions: {
+        Row: {
+          current_period_end: string
+          current_period_start: string
+          plan_code: string
+          started_at: string
+          status: string
+          trial_ends_at: string | null
+          trial_used_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          current_period_end?: string
+          current_period_start?: string
+          plan_code: string
+          started_at?: string
+          status?: string
+          trial_ends_at?: string | null
+          trial_used_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          current_period_end?: string
+          current_period_start?: string
+          plan_code?: string
+          started_at?: string
+          status?: string
+          trial_ends_at?: string | null
+          trial_used_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_plan_code_fkey"
+            columns: ["plan_code"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["code"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -236,61 +442,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      get_owner_console_data: {
-        Args: Record<PropertyKey, never>
-        Returns: Json
-      }
-      owner_update_plan: {
-        Args: { _plan_code: string; _price_egp: number; _monthly_limit: number; _max_file_size_bytes: number; _trial_days: number; _is_active: boolean }
-        Returns: Json
-      }
-      owner_create_plan: {
-        Args: { _code: string; _name: string; _price_egp: number; _monthly_limit: number; _max_file_size_bytes: number; _trial_days: number; _is_active?: boolean }
-        Returns: Json
-      }
-      owner_update_subscription: {
-        Args: { _user_id: string; _plan_code: string; _status: string }
-        Returns: Json
-      }
-      review_payment_request: {
-        Args: { _request_id: string; _approve: boolean; _reason?: string | null }
-        Returns: Json
-      }
-      set_payment_phone: {
-        Args: { _phone: string }
-        Returns: undefined
-      }
-      get_payment_phone: {
-        Args: Record<PropertyKey, never>
-        Returns: string
-      }
-      start_pro_trial: {
-        Args: Record<PropertyKey, never>
-        Returns: Json
-      }
-      submit_payment_request: {
-        Args: {
-          _plan_code: string
-          _amount_egp: number
-          _transaction_reference: string
-          _idempotency_key: string
-          _receipt_path?: string | null
-        }
-        Returns: Json
+      can_insert_analysis: {
+        Args: { _file_size_bytes: number; _user_id: string }
+        Returns: boolean
       }
       get_my_plan_usage: {
         Args: Record<PropertyKey, never>
         Returns: {
-          plan_code: string
-          subscription_status: string
-          monthly_limit: number
           analyses_used: number
           max_file_size_bytes: number
-          period_start: string
+          monthly_limit: number
           period_end: string
-          trial_ends_at: string | null
+          period_start: string
+          plan_code: string
+          subscription_status: string
+          trial_ends_at: string
         }[]
       }
+      get_owner_console_data: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_payment_phone: { Args: Record<PropertyKey, never>; Returns: string }
+      is_platform_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_workspace_member: {
         Args: { _user_id: string; _workspace_id: string }
         Returns: boolean
@@ -298,6 +472,172 @@ export type Database = {
       is_workspace_owner: {
         Args: { _user_id: string; _workspace_id: string }
         Returns: boolean
+      }
+      owner_create_plan: {
+        Args: {
+          _code: string
+          _is_active?: boolean
+          _max_file_size_bytes: number
+          _monthly_limit: number
+          _name: string
+          _price_egp: number
+          _trial_days: number
+        }
+        Returns: {
+          code: string
+          is_active: boolean
+          max_file_size_bytes: number
+          monthly_analysis_limit: number
+          name: string
+          price_egp: number
+          trial_days: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "plans"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      owner_grant_pro_trial: {
+        Args: { _trial_days: number; _user_id: string }
+        Returns: {
+          current_period_end: string
+          current_period_start: string
+          plan_code: string
+          started_at: string
+          status: string
+          trial_ends_at: string | null
+          trial_used_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "subscriptions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      owner_update_plan: {
+        Args: {
+          _is_active: boolean
+          _max_file_size_bytes: number
+          _monthly_limit: number
+          _plan_code: string
+          _price_egp: number
+          _trial_days: number
+        }
+        Returns: {
+          code: string
+          is_active: boolean
+          max_file_size_bytes: number
+          monthly_analysis_limit: number
+          name: string
+          price_egp: number
+          trial_days: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "plans"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      owner_update_subscription: {
+        Args: { _plan_code: string; _status: string; _user_id: string }
+        Returns: {
+          current_period_end: string
+          current_period_start: string
+          plan_code: string
+          started_at: string
+          status: string
+          trial_ends_at: string | null
+          trial_used_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "subscriptions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      review_payment_request: {
+        Args: { _approve: boolean; _reason?: string; _request_id: string }
+        Returns: {
+          amount_egp: number
+          created_at: string
+          id: string
+          idempotency_key: string
+          plan_code: string
+          receipt_path: string | null
+          review_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          transaction_reference: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "payment_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_payment_phone: { Args: { _phone: string }; Returns: undefined }
+      start_pro_trial: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          current_period_end: string
+          current_period_start: string
+          plan_code: string
+          started_at: string
+          status: string
+          trial_ends_at: string | null
+          trial_used_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "subscriptions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      submit_payment_request: {
+        Args: {
+          _amount_egp: number
+          _idempotency_key: string
+          _plan_code: string
+          _receipt_path?: string
+          _transaction_reference: string
+        }
+        Returns: {
+          amount_egp: number
+          created_at: string
+          id: string
+          idempotency_key: string
+          plan_code: string
+          receipt_path: string | null
+          review_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          transaction_reference: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "payment_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
     }
     Enums: {
