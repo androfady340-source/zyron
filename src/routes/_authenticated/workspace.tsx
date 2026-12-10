@@ -151,7 +151,7 @@ export function WorkspacePage() {
       setResult(out); setSelectedSheetIndex(0); setStatus("done");
       void saveHistory(file, out);
     } catch (e) {
-      setError(e instanceof AnalysisError ? e.message : "Something went wrong while reading this file. Please check the file and try again.");
+      setError(e instanceof Error ? e.message : "An unknown error occurred while analyzing this file. Please try again.");
       setStatus("error");
     }
   }
