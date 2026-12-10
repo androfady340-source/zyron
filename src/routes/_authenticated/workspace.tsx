@@ -342,6 +342,41 @@ function Results({
   const { table, analysis: a } = sheet;
   const numeric = a.columns.filter((c) => c.type === "number");
   const filledPct = a.totalCells ? Math.round(((a.totalCells - a.missingCells) / a.totalCells) * 100) : 0;
+  const autoTrendCharts = (() => {
+    const dateColumn = a.columns.find((column) => column.type === "date");
+    if (!dateColumn) return [];
+    const dateIndex = table.headers.indexOf(dateColumn.name);
+    const parsedDates = table.rows.map((row) => {
+      const raw = row[dateIndex];
+      const date = raw instanceof Date ? raw : raw == null ? null : new Date(String(raw));
+      return date && Number.isFinite(date.getTime()) ? date : null;
+    });
+    const dates = parsedDates.filter((date): date is Date => date !== null);
+    if (dates.length < 2) return [];
+    const first = dates.reduce((min, date) => Math.min(min, date.getTime()), Number.POSITIVE_INFINITY);
+    const last = dates.reduce((max, date) => Math.max(max, date.getTime()), Number.NEGATIVE_INFINITY);
+    const spanDays = (last - first) / 86400000;
+    const grain = spanDays > 180 ? "month" : spanDays > 45 ? "week" : "day";
+    const measures = numeric.filter((column) => column.sum !== undefined).slice(0, 8);
+    return measures.map((measure) => {
+      const measureIndex = table.headers.indexOf(measure.name);
+      const groups = new Map<string, number>();
+      table.rows.forEach((row, index) => {
+        const date = parsedDates[index];
+        const value = asNumber(row[measureIndex]);
+        if (!date || value === null) return;
+        let period: string;
+        if (grain === "month") period = date.toISOString().slice(0, 7);
+        else if (grain === "week") {
+          const monday = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+          monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+          period = monday.toISOString().slice(0, 10);
+        } else period = date.toISOString().slice(0, 10);
+        groups.set(period, (groups.get(period) ?? 0) + value);
+      });
+      return { measure: measure.name, grain, data: [...groups].sort((left, right) => left[0].localeCompare(right[0])).map(([period, value]) => ({ period, value })) };
+    }).filter((chart) => chart.data.length >= 2).slice(0, 8);
+  })();
   const autoGroupCharts = (() => {
     const dimensions = a.columns.filter((column) => column.type === "text" && !isIdentifier(column.name) && column.distinct >= 2 && column.distinct <= 20).slice(0, 5);
     const measures = numeric.filter((column) => column.sum !== undefined).slice(0, 8);
@@ -536,6 +571,21 @@ function Results({
               </ChartContainer>
             </div>
           )}
+          {autoTrendCharts.map((chart) => (
+            <div key={"trend:" + chart.measure}>
+              <p className="text-sm font-medium">{chart.measure} over time</p>
+              <p className="text-xs text-muted-foreground">Grouped by {chart.grain} · derived from the detected date column</p>
+              <ChartContainer config={{ value: { label: chart.measure, color: "var(--color-electric)" } } satisfies ChartConfig} className="mt-3 aspect-auto h-[260px] w-full">
+                <LineChart data={chart.data} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                  <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5" />
+                  <XAxis dataKey="period" tickLine={false} axisLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} />
+                  <YAxis tickLine={false} axisLine={false} width={56} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} tickFormatter={(value: number) => formatNumber(value)} />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Line type="monotone" dataKey="value" stroke="var(--color-electric)" strokeWidth={2.5} dot={chart.data.length < 40} />
+                </LineChart>
+              </ChartContainer>
+            </div>
+          ))}
           {autoGroupCharts.map((chart) => (
             <div key={chart.dimension + ":" + chart.measure}>
               <p className="text-sm font-medium">{chart.measure} by {chart.dimension}</p>
