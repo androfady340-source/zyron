@@ -176,6 +176,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_payment_phone: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      start_pro_trial: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      submit_payment_request: {
+        Args: {
+          _plan_code: string
+          _amount_egp: number
+          _transaction_reference: string
+          _idempotency_key: string
+          _receipt_path?: string | null
+        }
+        Returns: Json
+      }
       get_my_plan_usage: {
         Args: Record<PropertyKey, never>
         Returns: {
