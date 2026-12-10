@@ -446,6 +446,7 @@ export type Database = {
         Args: { _file_size_bytes: number; _user_id: string }
         Returns: boolean
       }
+      expire_due_trials: { Args: Record<PropertyKey, never>; Returns: number }
       get_my_plan_usage: {
         Args: Record<PropertyKey, never>
         Returns: {
