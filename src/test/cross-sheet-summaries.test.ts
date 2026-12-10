@@ -51,3 +51,14 @@ describe("Cross-sheet deterministic questions", () => {
     expect(result.text).toContain("175");
   });
 });
+
+describe("Financial measure semantics", () => {
+  it("does not relabel generic transaction amounts as revenue", () => {
+    const sheets = [
+      sheet("customers", ["customer_id", "country"], [["1", "Egypt"]]),
+      sheet("transactions", ["customer_id", "transaction_amount"], [["1", 100]]),
+    ];
+    const result = answerCrossSheetQuestion("total revenue by country", sheets);
+    expect(result.supported).toBe(false);
+  });
+});
