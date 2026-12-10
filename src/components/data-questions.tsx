@@ -8,6 +8,11 @@ import type { AnalyzedSheet, FileAnalysis } from "@/lib/file-analysis";
 
 type AnswerMessage = { question: string; answer: string; source: "ai" | "local" | "unsupported" };
 
+function sampleRows(rows: (string | number | boolean | Date | null)[][], count = 24) {
+  if (rows.length <= count) return rows.map((row) => row.slice(0, 40));
+  return Array.from({ length: count }, (_, index) => rows[Math.round(index * (rows.length - 1) / (count - 1))] ?? []).map((row) => row.slice(0, 40));
+}
+
 function compactAnalysis(analysis: FileAnalysis) {
   return {
     rowCount: analysis.rowCount,
@@ -43,7 +48,7 @@ export function DataQuestions({ analysis, sheets = [] }: { analysis: FileAnalysi
 
     if (aiEnabled) {
       const dataset = sheets.length > 1
-        ? { sheets: sheets.slice(0, 12).map((sheet) => ({ name: sheet.name, ...compactAnalysis(sheet.analysis), sampleRows: sheet.table.rows.slice(0, 8).map((row) => row.slice(0, 40)) })) }
+        ? { sheets: sheets.slice(0, 12).map((sheet) => ({ name: sheet.name, ...compactAnalysis(sheet.analysis), sampleRows: sampleRows(sheet.table.rows, 18) })) }
         : compactAnalysis(analysis);
       const { data, error } = await supabase.functions.invoke("zyron-ai-analyst", { body: { question: prompt, dataset } });
       if (!error && typeof data?.answer === "string") {
@@ -71,7 +76,7 @@ export function DataQuestions({ analysis, sheets = [] }: { analysis: FileAnalysi
     <div className="space-y-4">
       <label className="flex items-start gap-2 rounded-md border border-border/70 p-3 text-xs text-muted-foreground">
         <input type="checkbox" checked={aiEnabled} onChange={(event) => setAiEnabled(event.target.checked)} className="mt-0.5" />
-        <span><strong className="text-foreground">Enable AI analyst.</strong> When enabled, ZYRON sends analysis summaries and up to 8 sample rows per sheet to the configured AI provider. Raw files are not uploaded.</span>
+        <span><strong className="text-foreground">Enable AI analyst.</strong> When enabled, ZYRON sends analysis summaries and up to 18 representative sample rows per sheet to the configured AI provider. Raw files are not uploaded.</span>
       </label>
       {!aiEnabled && <p className="text-xs text-muted-foreground">AI sharing is off. Questions use verified calculations in your browser.</p>}
       <div role="log" aria-label="Data question answers" aria-live="polite" className="max-h-[420px] space-y-4 overflow-y-auto">
