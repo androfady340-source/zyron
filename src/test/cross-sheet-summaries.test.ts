@@ -95,6 +95,24 @@ describe("Financial measure semantics", () => {
     expect(answerCrossSheetQuestion("total gross revenue by country", sheets).text).toContain("200");
     expect(answerCrossSheetQuestion("total net revenue by country", sheets).text).toContain("170");
   });
+
+  it("recognizes Arabic credit-limit and transaction-value labels with definite articles", () => {
+    const credit = answerCrossSheetQuestion("إجمالي حد الائتمان حسب الدولة", makeSheets("حد الائتمان"));
+    const transaction = answerCrossSheetQuestion("إجمالي قيمة المعاملة حسب الدولة", makeSheets("قيمة المعاملة"));
+    expect(credit.supported).toBe(true);
+    expect(credit.text).toContain("200");
+    expect(transaction.supported).toBe(true);
+    expect(transaction.text).toContain("200");
+  });
+  it("keeps Arabic gross and net revenue measures distinct", () => {
+    const sheets = [
+      sheet("customers", ["customer_id", "country"], [["1", "Egypt"], ["2", "Germany"]]),
+      sheet("transactions", ["customer_id", "إيرادات إجمالية", "إيرادات صافية"], [["1", 120, 100], ["2", 80, 70]]),
+    ];
+    expect(answerCrossSheetQuestion("إجمالي الإيرادات حسب الدولة", sheets).text).toContain("Both gross and net revenue");
+    expect(answerCrossSheetQuestion("إجمالي الإيرادات الإجمالية حسب الدولة", sheets).text).toContain("200");
+    expect(answerCrossSheetQuestion("إجمالي الإيرادات الصافية حسب الدولة", sheets).text).toContain("170");
+  });
   it("answers transaction value only from an explicitly named transaction value column", () => {
     const result = answerCrossSheetQuestion("total transaction value by country", makeSheets("transaction_value"));
     expect(result.supported).toBe(true);
