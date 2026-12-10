@@ -132,6 +132,11 @@ function CompanyDashboard() {
       setError("All numeric fields must be zero or greater.");
       return;
     }
+    const wholeNumbers = [form.customers, form.employees, form.orders];
+    if (wholeNumbers.some((value) => value.trim() !== "" && !Number.isSafeInteger(Number(value)))) {
+      setError("Customers, employees, and orders must be whole numbers.");
+      return;
+    }
     const { data: auth, error: authError } = await supabase.auth.getUser();
     if (authError || !auth.user) {
       setError("Your session expired. Sign in again.");
@@ -151,11 +156,6 @@ function CompanyDashboard() {
       orders_count: Math.floor(Number(form.orders || 0)),
       notes: form.notes.trim(),
     };
-    if ([payload.customers_count, payload.employees_count, payload.orders_count].some((value) => !Number.isSafeInteger(value))) {
-      setError("Customers, employees, and orders must be whole numbers.");
-      setExecuting(false);
-      return;
-    }
     const { data, error: saveError } = await supabase
       .from("business_metrics")
       .upsert(payload, { onConflict: "user_id,period_month" })
@@ -218,11 +218,11 @@ function CompanyDashboard() {
           </Card>
         ) : metrics && (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-lg font-semibold">{current.company_name}</h3><p className="text-xs text-muted-foreground">{current.industry || "Industry not specified"} · {new Date(current.period_month + "T00:00:00").toLocaleDateString("en", { month: "long", year: "numeric" })}</p></div><Badge variant={metrics.netOperatingResult >= 0 ? "default" : "destructive"}>{metrics.profit >= 0 ? "Positive result" : "Operating loss"}</Badge></div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-lg font-semibold">{current.company_name}</h3><p className="text-xs text-muted-foreground">{current.industry || "Industry not specified"} · {new Date(current.period_month + "T00:00:00").toLocaleDateString("en", { month: "long", year: "numeric" })}</p></div><Badge variant={metrics.netOperatingResult >= 0 ? "default" : "destructive"}>{metrics.netOperatingResult >= 0 ? "Positive result" : "Operating loss"}</Badge></div>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <Metric icon={CircleDollarSign} label="Monthly revenue" value={money(metrics.revenue)} />
               <Metric icon={Wallet} label="Monthly expenses" value={money(metrics.costs)} />
-              <Metric icon={metrics.profit >= 0 ? ArrowUpRight : ArrowDownRight} label="Net operating result" value={money(metrics.profit)} />
+              <Metric icon={metrics.profit >= 0 ? ArrowUpRight : ArrowDownRight} label="Net operating result" value={money(metrics.netOperatingResult)} />
               <Metric icon={Activity} label="Profit margin" value={metrics.profitMarginPct.toFixed(1) + "%"} />
               <Metric icon={Wallet} label="Cash available" value={money(metrics.cash)} />
               <Metric icon={Users} label="Customers" value={count(metrics.customers)} />
