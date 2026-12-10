@@ -86,14 +86,14 @@ export function answerCrossSheetQuestion(question: string, sheets: AnalyzedSheet
   const summaries = analyzeCrossSheetSummaries(sheets);
   if (!summaries.length) return { supported: false, text: "No complete, unambiguous many-to-one worksheet relationship supports a cross-sheet calculation." };
   const wantsAggregate = /(total|sum|اجمالي|مجموع|ايراد|ايرادات|مبيعات|مبلغ)/.test(q);
-  const wantsHigh = /(highest|maximum|top|most|اعلى|اكبر|اكثر)/.test(q);
-  const wantsLow = /(lowest|minimum|اقل|اصغر|ادنى)/.test(q);
+  const wantsHigh = /(highest|maximum|top|most|اعلي|اكبر|اكثر)/.test(q);
+  const wantsLow = /(lowest|minimum|اقل|اصغر|ادني)/.test(q);
   if (!wantsAggregate && !wantsHigh && !wantsLow) return { supported: false, text: "Supported cross-sheet questions must request a total, highest group, or lowest group." };
   const metric = summaries.flatMap((summary) => summary.measures.map((measure) => ({ summary, measure })))
     .filter(({ measure }) => /(revenue|sales|amount|total|profit|مبيعات|ايرادات|مبلغ|ربح|اجمالي)/.test(clean(measure)));
   if (!metric.length) return { supported: false, text: "No clearly named financial measure was found in the related worksheet. No amount has been assumed to be revenue." };
-  const dimensionHint = /(country|nation|بلد|دوله|الدوله)/.test(q) ? "country"
-    : /(region|منطقه|اقليم)/.test(q) ? "region"
+  const dimensionHint = /(country|nation|بلد|دوله|دولة|الدوله|الدولة)/.test(q) ? "country"
+    : /(region|منطقه|منطقة|اقليم|إقليم)/.test(q) ? "region"
     : /(product|منتج|صنف)/.test(q) ? "product"
     : /(customer|client|عميل|عملاء)/.test(q) ? "customer" : "";
   const choices = metric.filter(({ summary }) => {
