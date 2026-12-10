@@ -18,7 +18,7 @@ import { DataQuestions } from "@/components/data-questions";
 import { analyzeSheetRelationships } from "@/lib/cross-sheet-analysis";
 import { analyzeCrossSheetSummaries } from "@/lib/cross-sheet-summaries";
 import {
-  AnalysisError, asNumber, detectFileKind, formatNumber, readAndAnalyze, type AnalyzedSheet, type Cell, type ReadAnalysisResult,
+  AnalysisError, asNumber, detectFileKind, formatNumber, isIdentifier, readAndAnalyze, type AnalyzedSheet, type Cell, type ReadAnalysisResult,
 } from "@/lib/file-analysis";
 
 export const Route = createFileRoute("/_authenticated/workspace")({
