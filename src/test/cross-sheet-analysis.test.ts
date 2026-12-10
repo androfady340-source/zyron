@@ -13,7 +13,7 @@ describe("Cross-sheet relationship diagnostics", () => {
     expect(result).toHaveLength(1);
     expect(result[0]).toMatchObject({
       leftSheet: "customers", rightSheet: "transactions", leftColumn: "customer_id",
-      rightColumn: "رقم العميل", matchedRows: 1, unmatchedLeftRows: 2, unmatchedRightRows: 1,
+      rightColumn: "رقم العميل", matchedKeys: 1, unmatchedLeftKeys: 2, unmatchedRightKeys: 1,
       duplicateLeftKeys: 0, duplicateRightKeys: 1, validated: false,
     });
   });
@@ -30,6 +30,6 @@ describe("Cross-sheet relationship diagnostics", () => {
       sheet("orders", ["customer_id"], [["001"], ["002"]]),
     ]);
     expect(result[0]?.validated).toBe(true);
-    expect(result[0]?.matchedRows).toBe(2);
+    expect(result[0]?.matchedKeys).toBe(2);
   });
 });
