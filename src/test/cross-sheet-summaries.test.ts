@@ -22,6 +22,16 @@ describe("Cross-sheet business summaries", () => {
     ]);
     expect(result[0]?.measures).not.toContain("transaction_id");
   });
+  it("retains every group and computes grand totals across more than ten groups", () => {
+    const customers = Array.from({ length: 12 }, (_, index) => [String(index + 1), "Country " + (index + 1)] as (string | number | null)[]);
+    const transactions = Array.from({ length: 12 }, (_, index) => [String(index + 1), index === 11 ? 500 : 10] as (string | number | null)[]);
+    const sheets = [sheet("customers", ["customer_id", "country"], customers), sheet("transactions", ["customer_id", "revenue"], transactions)];
+    const result = analyzeCrossSheetSummaries(sheets);
+    expect(result[0]?.groups).toHaveLength(12);
+    expect(result[0]?.grandTotals).toEqual([{ measure: "revenue", sum: 610, validValues: 12 }]);
+    expect(answerCrossSheetQuestion("highest revenue by country", sheets).text).toContain("Country 12");
+    expect(answerCrossSheetQuestion("total revenue by country", sheets).text).toContain("610");
+  });
   it("refuses joins with unmatched right-side keys or duplicate left keys", () => {
     expect(analyzeCrossSheetSummaries([
       sheet("customers", ["customer_id", "country"], [["1", "Egypt"], ["1", "Germany"]]),
