@@ -30,6 +30,7 @@ function OwnerPage() {
   const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
   const [subscriptionChoices, setSubscriptionChoices] = useState<Record<string, string>>({});
   const [planEdits, setPlanEdits] = useState<Record<string, { price: string; limit: string; size: string; trial: string; active: boolean }>>({});
+  const [newPlan, setNewPlan] = useState({ code: "", name: "", price: "500", limit: "100", size: "50", trial: "0", active: true });
 
   async function load() {
     setLoading(true); setError("");
@@ -80,6 +81,18 @@ function OwnerPage() {
     });
     if (updateError) setError(updateError.message);
     else { setNotice(code.toUpperCase() + " plan configuration saved."); await load(); }
+    setBusyId("");
+  }
+
+  async function createPlan() {
+    setBusyId("create-plan"); setError(""); setNotice("");
+    const { error: createError } = await supabase.rpc("owner_create_plan", {
+      _code: newPlan.code.trim().toLowerCase().replace(/\\s+/g, "-"), _name: newPlan.name.trim(),
+      _price_egp: Number(newPlan.price), _monthly_limit: Number(newPlan.limit),
+      _max_file_size_bytes: Number(newPlan.size) * 1024 * 1024, _trial_days: Number(newPlan.trial), _is_active: newPlan.active,
+    });
+    if (createError) setError(createError.message);
+    else { setNotice("New subscription plan created and published."); setNewPlan({ code: "", name: "", price: "500", limit: "100", size: "50", trial: "0", active: true }); await load(); }
     setBusyId("");
   }
 
@@ -136,9 +149,23 @@ function OwnerPage() {
             <h3 className="text-lg font-semibold">Accounts & subscriptions</h3>
             {data.users.map((user) => <Card key={user.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div className="min-w-[200px] flex-1"><p className="font-medium">{user.display_name || "Unnamed account"}</p><p className="text-xs text-muted-foreground">{user.email} · {user.workspace_count} workspaces</p><p className="mt-1 text-xs text-muted-foreground">Joined {new Date(user.created_at).toLocaleDateString()} · {user.plan_code ?? "No plan"} / {user.subscription_status ?? "—"}</p></div>
-              <div className="flex flex-wrap items-center gap-2"><select className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={subscriptionChoices[user.id] ?? `${user.plan_code ?? "free"}:${user.subscription_status === "canceled" ? "canceled" : user.subscription_status === "expired" ? "expired" : "active"}`} onChange={(e) => setSubscriptionChoices((current) => ({...current,[user.id]:e.target.value}))}><option value="free:active">Free · Active</option><option value="pro:active">Pro · Active</option><option value="business:active">Business · Active</option><option value="free:canceled">Canceled</option><option value="free:expired">Expired</option></select><Button size="sm" variant="outline" onClick={() => void updateSubscription(user.id)} disabled={!!busyId}>Update plan</Button></div>
+              <div className="flex flex-wrap items-center gap-2"><select className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={subscriptionChoices[user.id] ?? `${user.plan_code ?? "free"}:${user.subscription_status === "canceled" ? "canceled" : user.subscription_status === "expired" ? "expired" : "active"}`} onChange={(e) => setSubscriptionChoices((current) => ({...current,[user.id]:e.target.value}))}>{data.plans.map((plan) => <option key={plan.code} value={`${plan.code}:active`}>{plan.name} · Active</option>)}<option value="free:canceled">Canceled</option><option value="free:expired">Expired</option></select><Button size="sm" variant="outline" onClick={() => void updateSubscription(user.id)} disabled={!!busyId}>Update plan</Button></div>
             </Card>)}
           </section>
+
+          <Card className="space-y-4 p-5">
+            <div><h3 className="font-semibold">Create a subscription plan</h3><p className="mt-1 text-xs text-muted-foreground">New plans appear automatically on the customer billing page when active.</p></div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <label className="space-y-1 text-xs text-muted-foreground">Plan name<input value={newPlan.name} onChange={(e) => setNewPlan((v) => ({...v,name:e.target.value}))} maxLength={60} placeholder="e.g. Starter Plus" className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground" /></label>
+              <label className="space-y-1 text-xs text-muted-foreground">Plan code<input value={newPlan.code} onChange={(e) => setNewPlan((v) => ({...v,code:e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g,"-")}))} maxLength={32} placeholder="starter-plus" className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground" /></label>
+              <label className="space-y-1 text-xs text-muted-foreground">Monthly price (EGP)<input type="number" min="0" value={newPlan.price} onChange={(e) => setNewPlan((v) => ({...v,price:e.target.value}))} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground" /></label>
+              <label className="space-y-1 text-xs text-muted-foreground">Analyses / month<input type="number" min="1" value={newPlan.limit} onChange={(e) => setNewPlan((v) => ({...v,limit:e.target.value}))} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground" /></label>
+              <label className="space-y-1 text-xs text-muted-foreground">Max file size (MB)<input type="number" min="1" value={newPlan.size} onChange={(e) => setNewPlan((v) => ({...v,size:e.target.value}))} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground" /></label>
+              <label className="space-y-1 text-xs text-muted-foreground">Trial days<input type="number" min="0" value={newPlan.trial} onChange={(e) => setNewPlan((v) => ({...v,trial:e.target.value}))} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground" /></label>
+            </div>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={newPlan.active} onChange={(e) => setNewPlan((v) => ({...v,active:e.target.checked}))} /> Publish immediately</label>
+            <Button onClick={() => void createPlan()} disabled={!!busyId || newPlan.name.trim().length < 2 || newPlan.code.trim().length < 2 || !Number.isFinite(Number(newPlan.price)) || Number(newPlan.price) < 0 || Number(newPlan.limit) < 1 || Number(newPlan.size) < 1 || Number(newPlan.trial) < 0}>{busyId === "create-plan" ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}Create plan</Button>
+          </Card>
 
           <section className="space-y-3">
             <h3 className="text-lg font-semibold">Plan configuration</h3>
