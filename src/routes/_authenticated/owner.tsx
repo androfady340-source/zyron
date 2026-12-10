@@ -29,6 +29,7 @@ function OwnerPage() {
   const [error, setError] = useState("");
   const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
   const [subscriptionChoices, setSubscriptionChoices] = useState<Record<string, string>>({});
+  const [planEdits, setPlanEdits] = useState<Record<string, { price: string; limit: string; size: string; trial: string; active: boolean }>>({});
 
   async function load() {
     setLoading(true); setError("");
@@ -40,6 +41,10 @@ function OwnerPage() {
       const parsed = result as unknown as OwnerData;
       setData(parsed);
       setPhone(parsed.payment_phone ?? "");
+      setPlanEdits(Object.fromEntries(parsed.plans.map((plan) => [plan.code, {
+        price: String(plan.price_egp), limit: String(plan.monthly_analysis_limit),
+        size: String(Math.round(plan.max_file_size_bytes / 1024 / 1024)), trial: String(plan.trial_days), active: plan.is_active,
+      }])));
     }
     setLoading(false);
   }
@@ -62,6 +67,19 @@ function OwnerPage() {
     const { error: saveError } = await supabase.rpc("set_payment_phone", { _phone: phone });
     if (saveError) setError(saveError.message);
     else { setNotice("Payment destination updated."); await load(); }
+    setBusyId("");
+  }
+
+  async function updatePlan(code: string) {
+    const values = planEdits[code];
+    if (!values) return;
+    setBusyId("plan:" + code); setError(""); setNotice("");
+    const { error: updateError } = await supabase.rpc("owner_update_plan", {
+      _plan_code: code, _price_egp: Number(values.price), _monthly_limit: Number(values.limit),
+      _max_file_size_bytes: Number(values.size) * 1024 * 1024, _trial_days: Number(values.trial), _is_active: values.active,
+    });
+    if (updateError) setError(updateError.message);
+    else { setNotice(code.toUpperCase() + " plan configuration saved."); await load(); }
     setBusyId("");
   }
 
@@ -124,7 +142,18 @@ function OwnerPage() {
 
           <section className="space-y-3">
             <h3 className="text-lg font-semibold">Plan configuration</h3>
-            <div className="grid gap-3 md:grid-cols-3">{data.plans.map((plan) => <Card key={plan.code} className="p-4"><div className="flex justify-between"><p className="font-semibold">{plan.name}</p><Badge variant={plan.is_active ? "default" : "outline"}>{plan.is_active ? "Active" : "Inactive"}</Badge></div><p className="mt-2 text-sm">EGP {Number(plan.price_egp).toLocaleString()}</p><p className="mt-1 text-xs text-muted-foreground">{plan.monthly_analysis_limit} analyses · {Math.round(plan.max_file_size_bytes/1024/1024)} MB · {plan.trial_days}-day trial</p></Card>)}</div>
+            <div className="grid gap-3 md:grid-cols-3">{data.plans.map((plan) => {
+              const edit = planEdits[plan.code] ?? { price: String(plan.price_egp), limit: String(plan.monthly_analysis_limit), size: String(Math.round(plan.max_file_size_bytes/1024/1024)), trial: String(plan.trial_days), active: plan.is_active };
+              return <Card key={plan.code} className="space-y-3 p-4">
+                <div className="flex justify-between"><p className="font-semibold">{plan.name}</p><Badge variant={edit.active ? "default" : "outline"}>{edit.active ? "Active" : "Inactive"}</Badge></div>
+                <label className="block space-y-1 text-xs text-muted-foreground">Monthly price (EGP)<input type="number" min="0" className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground" value={edit.price} onChange={(e) => setPlanEdits((v) => ({...v,[plan.code]:{...edit,price:e.target.value}}))} /></label>
+                <label className="block space-y-1 text-xs text-muted-foreground">Successful analyses / month<input type="number" min="1" className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground" value={edit.limit} onChange={(e) => setPlanEdits((v) => ({...v,[plan.code]:{...edit,limit:e.target.value}}))} /></label>
+                <label className="block space-y-1 text-xs text-muted-foreground">Maximum file size (MB)<input type="number" min="1" className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground" value={edit.size} onChange={(e) => setPlanEdits((v) => ({...v,[plan.code]:{...edit,size:e.target.value}}))} /></label>
+                <label className="block space-y-1 text-xs text-muted-foreground">Trial days<input type="number" min="0" className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground" value={edit.trial} onChange={(e) => setPlanEdits((v) => ({...v,[plan.code]:{...edit,trial:e.target.value}}))} /></label>
+                <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.active} onChange={(e) => setPlanEdits((v) => ({...v,[plan.code]:{...edit,active:e.target.checked}}))} /> Plan available</label>
+                <Button size="sm" className="w-full" onClick={() => void updatePlan(plan.code)} disabled={!!busyId || (plan.code === "free" && (Number(edit.price) !== 0 || Number(edit.trial) !== 0))}>Save plan</Button>
+              </Card>;
+            })}</div>
           </section>
 
           <section className="space-y-3">
