@@ -136,6 +136,16 @@ export function WorkspacePage() {
     try {
       setStep(0);
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      const { data: usageRows, error: usageError } = await supabase.rpc("get_my_plan_usage");
+      if (usageError) throw usageError;
+      const usage = usageRows?.[0];
+      if (!usage) throw new Error("Your subscription could not be verified. Refresh the page or contact support.");
+      if (file.size > usage.max_file_size_bytes) {
+        throw new Error(`This file exceeds your ${usage.plan_code.toUpperCase()} plan limit of ${sizeLabel(usage.max_file_size_bytes)}.`);
+      }
+      if (usage.analyses_used >= usage.monthly_limit) {
+        throw new Error(`You have used all ${usage.monthly_limit} analyses in this monthly period. Upgrade your plan to continue.`);
+      }
       const out = await readAndAnalyze(file);
       setStep(1);
       setResult(out); setSelectedSheetIndex(0); setStatus("done");
@@ -175,7 +185,7 @@ export function WorkspacePage() {
           >
             <span className="grid size-12 place-items-center rounded-md border border-electric/30 bg-electric/10 text-electric"><Upload className="size-5" /></span>
             <p className="text-sm font-medium">Drag a file here, or choose one</p>
-            <p className="text-xs text-muted-foreground">CSV, Excel (.xlsx) or JSON · up to 25 MB</p>
+            <p className="text-xs text-muted-foreground">CSV, Excel (.xlsx) or JSON · file limits depend on your plan</p>
             <input
               ref={inputRef} type="file" className="sr-only" id="file-input" aria-label="Choose a file"
               disabled={status === "working"}
