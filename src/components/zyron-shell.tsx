@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
+  BrainCircuit,
   CreditCard,
   Database,
   LogOut,
@@ -21,7 +22,8 @@ const navigationSections: { title: string; links: { label: string; to: string; i
   {
     title: "INTELLIGENCE",
     links: [
-      { label: "Reality simulator", to: "/simulator", icon: BrainCircuit },\n      { label: "Data workspace", to: "/workspace", icon: Database },
+      { label: "Reality simulator", to: "/simulator", icon: BrainCircuit },\n      { label: "Reality simulator", to: "/simulator", icon: BrainCircuit },
+      { label: "Data workspace", to: "/workspace", icon: Database },
       { label: "Plans & billing", to: "/billing", icon: CreditCard },
       { label: "Owner console", to: "/owner", icon: ShieldCheck },
     ],
@@ -30,7 +32,8 @@ const navigationSections: { title: string; links: { label: string; to: string; i
 
 const pageTitles: Record<string, string> = {
   "/dashboard": "Executive overview",
-  "/workspace": "Data workspace",\n  "/simulator": "Business Reality Simulator",
+  "/workspace": "Data workspace",
+  "/simulator": "Business Reality Simulator",\n  "/simulator": "Business Reality Simulator",
   "/billing": "Plans & billing",
   "/owner": "Platform owner",
   "/analyst": "AI analyst",
