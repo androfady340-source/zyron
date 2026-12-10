@@ -13,7 +13,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import { ZyronShell } from "@/components/zyron-shell";
 import { DataQuestions } from "@/components/data-questions";
 import {
-  AnalysisError, detectFileKind, formatNumber, readAndAnalyze, type Cell, type FileAnalysis, type ParsedTable,
+  AnalysisError, detectFileKind, formatNumber, readAndAnalyze, type AnalyzedSheet, type Cell, type FileAnalysis, type ReadAnalysisResult,
 } from "@/lib/file-analysis";
 
 export const Route = createFileRoute("/_authenticated/workspace")({
@@ -41,7 +41,8 @@ export function WorkspacePage() {
   const [step, setStep] = useState(0);
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
-  const [result, setResult] = useState<{ table: ParsedTable; analysis: FileAnalysis } | null>(null);
+  const [result, setResult] = useState<ReadAnalysisResult | null>(null);
+  const [selectedSheetIndex, setSelectedSheetIndex] = useState(0);
 
   function pick(next: File | undefined) {
     if (!next || status === "working") return;
@@ -60,7 +61,7 @@ export function WorkspacePage() {
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       const out = await readAndAnalyze(file);
       setStep(1);
-      setResult(out); setStatus("done");
+      setResult(out); setSelectedSheetIndex(0); setStatus("done");
     } catch (e) {
       setError(e instanceof AnalysisError ? e.message : "Something went wrong while reading this file. Please check the file and try again.");
       setStatus("error");
@@ -68,7 +69,7 @@ export function WorkspacePage() {
   }
 
   function reset() {
-    setFile(null); setResult(null); setError(""); setStatus("idle");
+    setFile(null); setResult(null); setSelectedSheetIndex(0); setError(""); setStatus("idle");
     if (inputRef.current) inputRef.current.value = "";
   }
 
@@ -76,6 +77,8 @@ export function WorkspacePage() {
     e.preventDefault(); setDragging(false);
     pick(e.dataTransfer.files[0]);
   }
+
+  const selectedSheet = result?.sheets[selectedSheetIndex] ?? result?.sheets[0];
 
   return (
     <ZyronShell>
@@ -142,7 +145,15 @@ export function WorkspacePage() {
           <p className="py-6 text-center text-sm text-muted-foreground">No file yet. Your results will appear here.</p>
         )}
 
-        {result && file && <Results file={file} table={result.table} a={result.analysis} />}
+        {result && file && selectedSheet && (
+          <Results
+            file={file}
+            sheet={selectedSheet}
+            sheets={result.sheets}
+            selectedSheetIndex={selectedSheetIndex}
+            onSelectSheet={setSelectedSheetIndex}
+          />
+        )}
       </div>
     </ZyronShell>
   );
@@ -179,7 +190,20 @@ const showCell = (c: Cell) => (c === null ? "—" : c instanceof Date ? c.toISOS
 const trendConfig = { value: { label: "Total", color: "var(--color-electric)" } } satisfies ChartConfig;
 const barConfig = { count: { label: "Rows", color: "var(--color-cyan)" } } satisfies ChartConfig;
 
-function Results({ file, table, a }: { file: File; table: ParsedTable; a: FileAnalysis }) {
+function Results({
+  file,
+  sheet,
+  sheets,
+  selectedSheetIndex,
+  onSelectSheet,
+}: {
+  file: File;
+  sheet: AnalyzedSheet;
+  sheets: AnalyzedSheet[];
+  selectedSheetIndex: number;
+  onSelectSheet: (index: number) => void;
+}) {
+  const { table, analysis: a } = sheet;
   const numeric = a.columns.filter((c) => c.type === "number");
   const filledPct = a.totalCells ? Math.round(((a.totalCells - a.missingCells) / a.totalCells) * 100) : 0;
 
@@ -188,6 +212,31 @@ function Results({ file, table, a }: { file: File; table: ParsedTable; a: FileAn
       <div role="status" className="flex items-center gap-2 rounded-md border border-positive/30 bg-positive/10 px-4 py-3 text-sm text-positive">
         <CheckCircle2 className="size-4" /> Analysis complete. All results below come from your file.
       </div>
+
+      {sheets.length > 1 && (
+        <Section n={0} title="Worksheets">
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Workbook worksheets">
+            {sheets.map((item, index) => (
+              <button
+                key={item.name}
+                type="button"
+                role="tab"
+                aria-selected={selectedSheetIndex === index}
+                onClick={() => onSelectSheet(index)}
+                className={`rounded-md border px-3 py-2 text-left text-sm transition-colors ${
+                  selectedSheetIndex === index
+                    ? "border-electric/50 bg-electric/10 text-electric"
+                    : "border-border/70 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                }`}
+              >
+                <span className="block font-medium">{item.name}</span>
+                <span className="text-xs opacity-75">{item.analysis.rowCount.toLocaleString()} rows · {item.analysis.columnCount} columns</span>
+              </button>
+            ))}
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">Each worksheet is analyzed independently. Select a worksheet to inspect its own metrics and data quality.</p>
+        </Section>
+      )}
 
       <Section n={1} title="File overview">
         <div className="grid gap-3 sm:grid-cols-4">
