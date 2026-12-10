@@ -43,7 +43,6 @@ function BillingPage() {
   const [paymentPhone, setPaymentPhone] = useState("");
   const [transactionReference, setTransactionReference] = useState("");
   const [businessAmount, setBusinessAmount] = useState("");
-  const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<"pro" | "business">("pro");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -88,32 +87,9 @@ function BillingPage() {
       setBusy(false);
       return;
     }
-    if (!receiptFile) {
-      setError("Upload your transfer receipt before submitting.");
-      setBusy(false);
-      return;
-    }
-    const allowedTypes = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
-    if (!allowedTypes.includes(receiptFile.type) || receiptFile.size > 5 * 1024 * 1024) {
-      setError("Receipt must be JPG, PNG, WEBP or PDF and no larger than 5 MB.");
-      setBusy(false);
-      return;
-    }
     const { data: authData, error: authError } = await supabase.auth.getUser();
     if (authError || !authData.user) {
       setError("Your session expired. Sign in again.");
-      setBusy(false);
-      return;
-    }
-    const extension = receiptFile.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
-    const receiptPath = `${authData.user.id}/${crypto.randomUUID()}.${extension}`;
-    const { error: uploadError } = await supabase.storage.from("payment-receipts").upload(receiptPath, receiptFile, {
-      contentType: receiptFile.type,
-      cacheControl: "3600",
-      upsert: false,
-    });
-    if (uploadError) {
-      setError("Receipt upload failed: " + uploadError.message);
       setBusy(false);
       return;
     }
@@ -122,16 +98,15 @@ function BillingPage() {
       _amount_egp: amount,
       _transaction_reference: transactionReference.trim(),
       _idempotency_key: crypto.randomUUID(),
-      _receipt_path: receiptPath,
+      _receipt_path: null,
     });
     if (paymentError) {
       await supabase.storage.from("payment-receipts").remove([receiptPath]);
       setError(paymentError.message);
     } else {
-      setMessage("Payment request and receipt submitted. Your plan changes only after the platform owner verifies and approves the transfer.");
+      setMessage("Payment request submitted. Your plan activates after the platform owner verifies the transaction reference and approves the transfer.");
       setTransactionReference("");
       setBusinessAmount("");
-      setReceiptFile(null);
     }
     setBusy(false);
   }
@@ -215,9 +190,8 @@ function BillingPage() {
                 </label>
                 {selectedPlanDetails && Number(selectedPlanDetails.price_egp) === 0 && <label className="space-y-1 text-sm"><span className="text-muted-foreground">Agreed amount (EGP)</span><input className="h-10 w-full rounded-md border border-input bg-background px-3" type="number" min="1" value={businessAmount} onChange={(e) => setBusinessAmount(e.target.value)} placeholder="Enter agreed amount" /></label>}
                 <label className="space-y-1 text-sm sm:col-span-2"><span className="text-muted-foreground">Transaction reference</span><input className="h-10 w-full rounded-md border border-input bg-background px-3" value={transactionReference} onChange={(e) => setTransactionReference(e.target.value)} minLength={4} maxLength={120} placeholder="Enter the transfer reference" /></label>
-                <label className="space-y-1 text-sm sm:col-span-2"><span className="text-muted-foreground">Transfer receipt (JPG, PNG, WEBP or PDF · max 5 MB)</span><input className="block w-full rounded-md border border-input bg-background p-2 text-sm file:mr-3 file:rounded file:border-0 file:bg-muted file:px-3 file:py-2" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setReceiptFile(e.target.files?.[0] ?? null)} /><span className="text-xs text-muted-foreground">{receiptFile ? receiptFile.name : "Your receipt is stored privately and visible only to you and the platform owner."}</span></label>
               </div>
-              <Button onClick={() => void submitPayment()} disabled={busy || !selectedPlanDetails || !receiptFile || transactionReference.trim().length < 4 || (Number(selectedPlanDetails.price_egp) === 0 && !businessAmount)}>
+              <Button onClick={() => void submitPayment()} disabled={busy || !selectedPlanDetails || transactionReference.trim().length < 4 || (Number(selectedPlanDetails.price_egp) === 0 && (!businessAmount || Number(businessAmount) <= 0))}>
                 {busy ? <Loader2 className="mr-2 size-4 animate-spin" /> : <CreditCard className="mr-2 size-4" />} Submit payment request
               </Button>
               {message && <p role="status" className="flex items-start gap-2 text-sm text-positive"><CheckCircle2 className="mt-0.5 size-4 shrink-0" />{message}</p>}
