@@ -13,7 +13,7 @@ type OwnerData = {
   metrics: { users: number; workspaces: number; active_subscriptions: number; pending_payments: number; collected_egp: number };
   payment_phone: string | null;
   users: { id: string; email: string | null; display_name: string; created_at: string; plan_code: string | null; subscription_status: string | null; workspace_count: number }[];
-  payments: { id: string; user_id: string; email: string; plan_code: string; amount_egp: number; transaction_reference: string; status: string; review_reason: string | null; created_at: string }[];
+  payments: { id: string; user_id: string; email: string; plan_code: string; amount_egp: number; transaction_reference: string; receipt_path: string | null; status: string; review_reason: string | null; created_at: string }[];
   audit: { id: number; action: string; entity_type: string; entity_id: string | null; details: Json; created_at: string }[];
   plans: { code: string; name: string; price_egp: number; monthly_analysis_limit: number; max_file_size_bytes: number; trial_days: number; is_active: boolean }[];
 };
@@ -24,6 +24,7 @@ function OwnerPage() {
   const [data, setData] = useState<OwnerData | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
+  const [receiptBusyId, setReceiptBusyId] = useState("");
   const [phone, setPhone] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -50,6 +51,15 @@ function OwnerPage() {
   }
 
   useEffect(() => { void load(); }, []);
+
+  async function viewReceipt(payment: OwnerData["payments"][number]) {
+    if (!payment.receipt_path) { setError("No receipt was attached to this request."); return; }
+    setReceiptBusyId(payment.id); setError("");
+    const { data: signed, error: signedError } = await supabase.storage.from("payment-receipts").createSignedUrl(payment.receipt_path, 300);
+    if (signedError) setError(signedError.message);
+    else window.open(signed.signedUrl, "_blank", "noopener,noreferrer");
+    setReceiptBusyId("");
+  }
 
   async function review(id: string, approve: boolean) {
     setBusyId(id); setError(""); setNotice("");
@@ -127,6 +137,7 @@ function OwnerPage() {
             {data.payments.length === 0 ? <Card className="p-5 text-sm text-muted-foreground">No payment requests have been submitted.</Card> : data.payments.map((payment) => <Card key={payment.id} className="space-y-3 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-medium">{payment.email}</p><p className="text-xs text-muted-foreground">{payment.plan_code.toUpperCase()} · {new Date(payment.created_at).toLocaleString()}</p></div><Badge variant={payment.status === "approved" ? "default" : payment.status === "rejected" ? "destructive" : "outline"}>{payment.status}</Badge></div>
               <div className="grid gap-2 text-sm sm:grid-cols-3"><p>Amount: <strong>EGP {Number(payment.amount_egp).toLocaleString()}</strong></p><p>Reference: <strong>{payment.transaction_reference}</strong></p><p>User: <span className="font-mono text-xs">{payment.user_id.slice(0,8)}…</span></p></div>
+              <div>{payment.receipt_path ? <Button size="sm" variant="outline" onClick={() => void viewReceipt(payment)} disabled={receiptBusyId === payment.id}>{receiptBusyId === payment.id ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}View private receipt</Button> : <p className="text-xs text-muted-foreground">No receipt attached.</p>}</div>
               {payment.review_reason && <p className="text-xs text-muted-foreground">Review note: {payment.review_reason}</p>}
               {payment.status === "pending" && <div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => void review(payment.id,true)} disabled={!!busyId}><Check className="mr-1 size-4" /> Approve & activate</Button><input className="h-9 min-w-[180px] flex-1 rounded-md border border-input bg-background px-3 text-sm" placeholder="Reason required to reject" value={rejectReasons[payment.id] ?? ""} onChange={(e) => setRejectReasons((current) => ({...current,[payment.id]:e.target.value}))} /><Button size="sm" variant="destructive" onClick={() => void review(payment.id,false)} disabled={!!busyId || (rejectReasons[payment.id] ?? "").trim().length < 3}><X className="mr-1 size-4" /> Reject</Button></div>}
             </Card>)}
