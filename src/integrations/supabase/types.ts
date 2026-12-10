@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      plans: {
+        Row: {
+          code: string
+          name: string
+          price_egp: number
+          monthly_analysis_limit: number
+          max_file_size_bytes: number
+          trial_days: number
+          is_active: boolean
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          name: string
+          price_egp?: number
+          monthly_analysis_limit?: number
+          max_file_size_bytes?: number
+          trial_days?: number
+          is_active?: boolean
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          name?: string
+          price_egp?: number
+          monthly_analysis_limit?: number
+          max_file_size_bytes?: number
+          trial_days?: number
+          is_active?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       analyses: {
         Row: {
           analysis_results: NonNullable<Json>
