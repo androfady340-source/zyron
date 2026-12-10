@@ -18,7 +18,7 @@ import { DataQuestions } from "@/components/data-questions";
 import { analyzeSheetRelationships } from "@/lib/cross-sheet-analysis";
 import { analyzeCrossSheetSummaries } from "@/lib/cross-sheet-summaries";
 import {
-  AnalysisError, detectFileKind, formatNumber, readAndAnalyze, type AnalyzedSheet, type Cell, type ReadAnalysisResult,
+  AnalysisError, asNumber, detectFileKind, formatNumber, readAndAnalyze, type AnalyzedSheet, type Cell, type ReadAnalysisResult,
 } from "@/lib/file-analysis";
 
 export const Route = createFileRoute("/_authenticated/workspace")({
@@ -185,7 +185,7 @@ export function WorkspacePage() {
           >
             <span className="grid size-12 place-items-center rounded-md border border-electric/30 bg-electric/10 text-electric"><Upload className="size-5" /></span>
             <p className="text-sm font-medium">Drag a file here, or choose one</p>
-            <p className="text-xs text-muted-foreground">CSV, Excel (.xlsx) or JSON · file limits depend on your plan</p>
+            <p className="text-xs text-muted-foreground">CSV, Excel (.xlsx), JSON or text-based PDF · file limits depend on your plan</p>
             <input
               ref={inputRef} type="file" className="sr-only" id="file-input" aria-label="Choose a file"
               disabled={status === "working"}
@@ -342,6 +342,32 @@ function Results({
   const { table, analysis: a } = sheet;
   const numeric = a.columns.filter((c) => c.type === "number");
   const filledPct = a.totalCells ? Math.round(((a.totalCells - a.missingCells) / a.totalCells) * 100) : 0;
+  const autoGroupCharts = (() => {
+    const dimensions = a.columns.filter((column) => column.type === "text" && !isIdentifier(column.name) && column.distinct >= 2 && column.distinct <= 20).slice(0, 5);
+    const measures = numeric.filter((column) => column.sum !== undefined).slice(0, 8);
+    const charts: { dimension: string; measure: string; data: { value: string; total: number; rows: number }[] }[] = [];
+    for (const dimension of dimensions) {
+      const dimensionIndex = table.headers.indexOf(dimension.name);
+      for (const measure of measures) {
+        const measureIndex = table.headers.indexOf(measure.name);
+        const groups = new Map<string, { total: number; rows: number }>();
+        for (const row of table.rows) {
+          const rawLabel = row[dimensionIndex];
+          if (rawLabel == null || String(rawLabel).trim() === "") continue;
+          const value = asNumber(row[measureIndex]);
+          if (value === null) continue;
+          const label = String(rawLabel).trim();
+          const current = groups.get(label) ?? { total: 0, rows: 0 };
+          current.total += value;
+          current.rows++;
+          groups.set(label, current);
+        }
+        const data = [...groups].map(([value, result]) => ({ value, ...result })).sort((left, right) => right.total - left.total).slice(0, 10);
+        if (data.length >= 2) charts.push({ dimension: dimension.name, measure: measure.name, data });
+      }
+    }
+    return charts.slice(0, 8);
+  })();
   const relationships = analyzeSheetRelationships(sheets);
   const crossSheetSummaries = analyzeCrossSheetSummaries(sheets);
 
@@ -493,7 +519,7 @@ function Results({
       </Section>
 
       <Section n={4} title="Charts and trends">
-        {!a.trend && !a.categoryChart && <p className="text-sm text-muted-foreground">No chart could be made. A chart needs a date column with a number column, or a column with a few repeated labels.</p>}
+        {!a.trend && !a.categoryChart && autoGroupCharts.length === 0 && <p className="text-sm text-muted-foreground">No chartable relationships were found in this file. Charts require numeric measures or repeated categories.</p>}
         <div className="space-y-6">
           {a.trend && (
             <div>
@@ -510,6 +536,21 @@ function Results({
               </ChartContainer>
             </div>
           )}
+          {autoGroupCharts.map((chart) => (
+            <div key={chart.dimension + ":" + chart.measure}>
+              <p className="text-sm font-medium">{chart.measure} by {chart.dimension}</p>
+              <p className="text-xs text-muted-foreground">Sum across all matching records · top 10 groups</p>
+              <ChartContainer config={{ total: { label: chart.measure, color: "var(--color-electric)" } } satisfies ChartConfig} className="mt-3 aspect-auto h-[260px] w-full">
+                <BarChart data={chart.data} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                  <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5" />
+                  <XAxis dataKey="value" tickLine={false} axisLine={false} interval={0} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} />
+                  <YAxis tickLine={false} axisLine={false} width={56} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} tickFormatter={(value: number) => formatNumber(value)} />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Bar dataKey="total" fill="var(--color-electric)" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ChartContainer>
+            </div>
+          ))}
           {a.categoryChart && (
             <div>
               <p className="text-sm font-medium">Most common values in “{a.categoryChart.column}”</p>
