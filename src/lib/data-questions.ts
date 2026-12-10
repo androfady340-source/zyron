@@ -6,7 +6,7 @@ function clean(value: string): string {
   return value.normalize("NFKC").toLowerCase()
     .replace(/[\u0640\u064b-\u065f\u0670]/g, "")
     .replace(/[\u0649]/g, "ي")
-    .replace(/[\u0623\uإ\uآ]/g, "ا")
+    .replace(/[أإآ]/g, "ا")
     .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 
