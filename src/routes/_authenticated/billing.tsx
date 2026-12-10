@@ -98,7 +98,6 @@ function BillingPage() {
       _amount_egp: amount,
       _transaction_reference: transactionReference.trim(),
       _idempotency_key: crypto.randomUUID(),
-      _receipt_path: null,
     });
     if (paymentError) {
       await supabase.storage.from("payment-receipts").remove([receiptPath]);
