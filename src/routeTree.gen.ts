@@ -90,6 +90,7 @@ export interface FileRoutesByTo {
   '/workspace': typeof AuthenticatedWorkspaceRoute
   '/billing': typeof AuthenticatedBillingRoute
   '/owner': typeof AuthenticatedOwnerRoute
+  '/simulator': typeof AuthenticatedSimulatorRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -107,7 +108,7 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/auth' | '/analyst' | '/dashboard' | '/reports' | '/workspace' | '/billing' | '/owner'
+    '/' | '/auth' | '/analyst' | '/dashboard' | '/reports' | '/workspace' | '/billing' | '/owner' | '/simulator'
   fileRoutesByTo: FileRoutesByTo
   to: '/' | '/auth' | '/analyst' | '/dashboard' | '/reports' | '/workspace' | '/billing' | '/owner' | '/simulator' | '/billing' | '/owner'
   id:
@@ -121,6 +122,7 @@ export interface FileRouteTypes {
     | '/_authenticated/workspace'
     | '/_authenticated/billing'
     | '/_authenticated/owner'
+    | '/_authenticated/simulator'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
