@@ -111,6 +111,22 @@ describe("Honest data questions",()=>{
   it("refuses an unsupported filtered calculation",()=>{
     expect(answerDataQuestion('What is the total revenue for channel A?',sales()).supported).toBe(false);
   });
+  it("recognizes Arabic identifier labels and excludes them from numeric measures", () => {
+    const a = analyzeTable(parseDelimited("رقم العميل,الإيرادات,تاريخ الطلب\n1001,120,2026-01-01\n1002,180,2026-01-02\n1003,90,2026-01-03"));
+    expect(a.columns[0]?.type).toBe("text");
+    expect(a.columns[0]?.sum).toBeUndefined();
+    expect(a.columns[1]?.sum).toBe(390);
+    expect(a.trend?.dateColumn).toBe("تاريخ الطلب");
+  });
+  it("answers basic Arabic deterministic questions without pretending to use AI", () => {
+    const a = analyzeTable(parseDelimited("رقم العميل,الإيرادات\n1001,120\n1002,180\n1003,90"));
+    const total = answerDataQuestion("ما إجمالي الإيرادات؟", a);
+    expect(total.supported).toBe(true);
+    expect(total.text).toContain("390");
+    const average = answerDataQuestion("ما متوسط الإيرادات؟", a);
+    expect(average.supported).toBe(true);
+    expect(average.text).toContain("130");
+  });
   it("reports measured duplicates",()=>{
     const r=answerDataQuestion('How many duplicate rows?',sales());expect(r.supported).toBe(true);expect(r.text).toContain('1 exact duplicate');
   });
