@@ -114,19 +114,26 @@ function asDate(c: Cell | undefined): Date | null {
   return d;
 }
 const fmtDate = (d: Date) => d.toISOString().slice(0, 10);
-export const isIdentifier = (name: string) => /(^|[\s_-])(id|code|zip|postal|phone|year)([\s_-]|$)/i.test(name) || /(?:Id|ID)$/.test(name);
+export const isIdentifier = (name: string) => {
+  const normalized = name.normalize("NFKC").toLowerCase().replace(/[\u0640\u064b-\u065f\u0670]/g, "");
+  return /(^|[\s_-])(id|code|zip|postal|phone|year)([\s_-]|$)/i.test(name)
+    || /(?:Id|ID)$/.test(name)
+    || /(?:رقم|كود|معرف|معرّف|هاتف|تليفون|موبايل|رمز بريدي|سنة)(?:\s|_|-)*(?:ال)?(?:عميل|زبون|طلب|فاتورة|معاملة|منتج|صنف|حساب|موظف|هاتف|بريدي)?/.test(normalized);
+};
 export function formatNumber(n: number): string {
   return n.toLocaleString("en-US", { maximumFractionDigits: 4 });
 }
 type SemanticKind = "identifier" | "date" | "number" | "percent" | "other";
-const normalizedName = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+const normalizedName = (name: string) => name.normalize("NFKC").toLowerCase()
+  .replace(/[\u0640\u064b-\u065f\u0670]/g, "")
+  .replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_|_$/g, "");
 function semanticKind(name: string): SemanticKind {
   const normalized = normalizedName(name);
   const tokens = normalized.split("_");
   if (isIdentifier(name) || /(^|_)(sku|order_number|order_no|invoice_number|invoice_no|transaction_number|transaction_no)(_|$)/.test(normalized)) return "identifier";
-  if (tokens.some((token) => ["date", "datetime", "timestamp", "time", "created", "updated", "ordered", "placed"].includes(token))) return "date";
-  if (tokens.some((token) => ["percent", "percentage", "pct"].includes(token))) return "percent";
-  if (tokens.some((token) => ["sales", "revenue", "amount", "price", "cost", "profit", "quantity", "qty", "units", "rating", "score", "count", "total", "margin"].includes(token))) return "number";
+  if (tokens.some((token) => ["date", "datetime", "timestamp", "time", "created", "updated", "ordered", "placed", "تاريخ", "وقت", "انشاء", "تحديث"].includes(token))) return "date";
+  if (tokens.some((token) => ["percent", "percentage", "pct", "نسبة", "مئوية"].includes(token))) return "percent";
+  if (tokens.some((token) => ["sales", "revenue", "amount", "price", "cost", "profit", "quantity", "qty", "units", "rating", "score", "count", "total", "margin", "sales", "مبيعات", "ايرادات", "اجمالي", "مبلغ", "سعر", "تكلفة", "ربح", "كمية", "عدد", "رصيد", "مدفوع", "مستحق"].includes(token))) return "number";
   return "other";
 }
 function validNumberForColumn(value: Cell | undefined, name: string): number | null {
