@@ -29,6 +29,7 @@ function OwnerPage() {
   const [error, setError] = useState("");
   const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
   const [subscriptionChoices, setSubscriptionChoices] = useState<Record<string, string>>({});
+  const [trialDaysByUser, setTrialDaysByUser] = useState<Record<string, string>>({});
   const [planEdits, setPlanEdits] = useState<Record<string, { price: string; limit: string; size: string; trial: string; active: boolean }>>({});
   const [newPlan, setNewPlan] = useState({ code: "", name: "", price: "500", limit: "100", size: "50", trial: "0", active: true });
 
@@ -96,6 +97,22 @@ function OwnerPage() {
     setBusyId("");
   }
 
+  async function grantProTrial(userId: string) {
+    const days = Number(trialDaysByUser[userId] ?? "");
+    if (!Number.isInteger(days) || days < 1 || days > 90) {
+      setError("Enter a trial duration between 1 and 90 days.");
+      return;
+    }
+    setBusyId("trial:" + userId); setError(""); setNotice("");
+    const { error: trialError } = await supabase.rpc("owner_grant_pro_trial", {
+      _user_id: userId,
+      _trial_days: days,
+    });
+    if (trialError) setError(trialError.message);
+    else { setNotice("Pro trial granted for " + days + " days."); await load(); }
+    setBusyId("");
+  }
+
   async function updateSubscription(userId: string) {
     const value = subscriptionChoices[userId] ?? "free:active";
     const [plan = "free", status = "active"] = value.split(":");
@@ -131,7 +148,7 @@ function OwnerPage() {
 
           <Card className="space-y-3 p-5">
             <h3 className="font-semibold">Payment destination</h3>
-            <p className="text-sm text-muted-foreground">This number is shown to customers on the billing page.</p>
+            <p className="text-sm text-muted-foreground">Keep this destination ready for future payment setup.</p>
             <div className="flex flex-wrap gap-2"><input className="h-10 min-w-[220px] flex-1 rounded-md border border-input bg-background px-3" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={24} /><Button onClick={() => void savePhone()} disabled={busyId === "phone"}>{busyId === "phone" ? <Loader2 className="size-4 animate-spin" /> : "Save destination"}</Button></div>
           </Card>
 
@@ -149,7 +166,14 @@ function OwnerPage() {
             <h3 className="text-lg font-semibold">Accounts & subscriptions</h3>
             {data.users.map((user) => <Card key={user.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div className="min-w-[200px] flex-1"><p className="font-medium">{user.display_name || "Unnamed account"}</p><p className="text-xs text-muted-foreground">{user.email} · {user.workspace_count} workspaces</p><p className="mt-1 text-xs text-muted-foreground">Joined {new Date(user.created_at).toLocaleDateString()} · {user.plan_code ?? "No plan"} / {user.subscription_status ?? "—"}</p></div>
-              <div className="flex flex-wrap items-center gap-2"><select className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={subscriptionChoices[user.id] ?? `${user.plan_code ?? "free"}:${user.subscription_status === "canceled" ? "canceled" : user.subscription_status === "expired" ? "expired" : "active"}`} onChange={(e) => setSubscriptionChoices((current) => ({...current,[user.id]:e.target.value}))}>{data.plans.map((plan) => <option key={plan.code} value={`${plan.code}:active`}>{plan.name} · Active</option>)}<option value="free:canceled">Canceled</option><option value="free:expired">Expired</option></select><Button size="sm" variant="outline" onClick={() => void updateSubscription(user.id)} disabled={!!busyId}>Update plan</Button></div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={subscriptionChoices[user.id] ?? `${user.plan_code ?? "free"}:${user.subscription_status === "canceled" ? "canceled" : user.subscription_status === "expired" ? "expired" : "active"}`} onChange={(e) => setSubscriptionChoices((current) => ({...current,[user.id]:e.target.value}))}>{data.plans.map((plan) => <option key={plan.code} value={`${plan.code}:active`}>{plan.name} · Active</option>)}<option value="free:canceled">Canceled</option><option value="free:expired">Expired</option></select>
+                <Button size="sm" variant="outline" onClick={() => void updateSubscription(user.id)} disabled={!!busyId}>Update plan</Button>
+                <input aria-label={`Trial duration in days for ${user.email ?? user.id}`} type="number" min="1" max="90" placeholder="Trial days" value={trialDaysByUser[user.id] ?? ""} onChange={(e) => setTrialDaysByUser((current) => ({...current,[user.id]:e.target.value}))} className="h-9 w-24 rounded-md border border-input bg-background px-2 text-sm" />
+                <Button size="sm" onClick={() => void grantProTrial(user.id)} disabled={!!busyId || user.plan_code !== "free" || user.subscription_status !== "active" || !Number.isInteger(Number(trialDaysByUser[user.id])) || Number(trialDaysByUser[user.id]) < 1 || Number(trialDaysByUser[user.id]) > 90}>
+                  {busyId === "trial:" + user.id ? <Loader2 className="size-4 animate-spin" /> : "Grant Pro trial"}
+                </Button>
+              </div>
             </Card>)}
           </section>
 
