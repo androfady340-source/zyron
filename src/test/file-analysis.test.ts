@@ -1,12 +1,15 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { analyzeTable, asNumber, parseDelimited, parseJson, readAndAnalyze, MAX_FILE_BYTES, type ParsedTable } from "@/lib/file-analysis";
+import { analyzeTable, asNumber, detectFileKind, parseDelimited, parseJson, readAndAnalyze, MAX_FILE_BYTES, type ParsedTable } from "@/lib/file-analysis";
 import { answerDataQuestion } from "@/lib/data-questions";
 
 function fixture(name: string) { return readFileSync(`${process.cwd()}/src/test/fixtures/${name}`); }
 const sales = () => analyzeTable(parseDelimited(fixture("sales.csv").toString()));
 
 describe("Real file analysis", () => {
+  it("recognizes PDF documents for selectable-text extraction", () => {
+    expect(detectFileKind("exported-workbook.pdf").kind).toBe("pdf");
+  });
   it.each(["sales.csv", "sales.json"])("calculates actual statistics from %s", (name) => {
     const text=fixture(name).toString();
     const a=analyzeTable(name.endsWith('json') ? parseJson(text) : parseDelimited(text));
