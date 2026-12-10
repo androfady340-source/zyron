@@ -137,6 +137,7 @@ export function answerCrossSheetQuestion(question: string, sheets: AnalyzedSheet
     if (!group?.amount) return { supported: false, text: "The requested ranking could not be calculated." };
     return { supported: true, text: `${group.value} has the ${wantsHigh ? "highest" : "lowest"} ${selected.measure}: ${formatNumber(group.amount.sum)} across ${group.rows} related records. This is a deterministic local aggregation, not an AI-generated answer.` };
   }
-  const total = groups.reduce((sum, group) => sum + (group.amount?.sum ?? 0), 0);
-  return { supported: true, text: `Total ${selected.measure} across the available ${dimensionHint} groups: ${formatNumber(total)}. This uses only matched records in the validated relationship; no currency conversion was applied.` };
+  const grandTotal = selected.summary.grandTotals.find((item) => item.measure === selected.measure);
+  const total = grandTotal?.sum ?? 0;
+  return { supported: true, text: `Total ${selected.measure} across all ${dimensionHint} groups: ${formatNumber(total)} from ${grandTotal?.validValues ?? 0} valid values. This uses only matched records in the validated relationship; no currency conversion was applied.` };
 }
