@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analyzeCrossSheetSummaries } from "@/lib/cross-sheet-summaries";
+import { answerCrossSheetQuestion } from "@/lib/data-questions";
 import type { AnalyzedSheet } from "@/lib/file-analysis";
 function sheet(name: string, headers: string[], rows: (string | number | null)[][]): AnalyzedSheet {
   const columns = headers.map((column, index) => {
@@ -26,5 +27,27 @@ describe("Cross-sheet business summaries", () => {
       sheet("customers", ["customer_id", "country"], [["1", "Egypt"], ["1", "Germany"]]),
       sheet("transactions", ["customer_id", "revenue"], [["1", 10], ["9", 20]]),
     ])).toEqual([]);
+  });
+});
+
+describe("Cross-sheet deterministic questions", () => {
+  it("answers an explicit Arabic highest-customer-revenue question", () => {
+    const sheets = [
+      sheet("customers", ["customer_id", "customer_name"], [["001", "Ahmed"], ["002", "Mona"]]),
+      sheet("transactions", ["customer_id", "revenue"], [["001", 100], ["001", 50], ["002", 75]]),
+    ];
+    const result = answerCrossSheetQuestion("اعلى عميل من حيث الايرادات", sheets);
+    expect(result.supported).toBe(true);
+    expect(result.text).toContain("Ahmed");
+    expect(result.text).toContain("150");
+  });
+  it("answers an explicit total revenue by country question", () => {
+    const sheets = [
+      sheet("customers", ["customer_id", "country"], [["001", "Egypt"], ["002", "Germany"]]),
+      sheet("transactions", ["customer_id", "revenue"], [["001", 100], ["002", 75]]),
+    ];
+    const result = answerCrossSheetQuestion("إجمالي الإيرادات حسب الدولة", sheets);
+    expect(result.supported).toBe(true);
+    expect(result.text).toContain("175");
   });
 });
