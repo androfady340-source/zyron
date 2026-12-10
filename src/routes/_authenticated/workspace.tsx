@@ -99,10 +99,10 @@ export function WorkspacePage() {
         file_size_bytes: nextFile.size,
         file_type: nextFile.name.split(".").pop()?.toLowerCase() ?? null,
         row_count: payload.row_count,
-        analysis_results: payload.analysis_results,
-        charts: payload.charts,
-        findings: payload.findings,
-        recommendations: payload.recommendations,
+        analysis_results: payload.analysis_results ?? {},
+        charts: payload.charts ?? {},
+        findings: payload.findings ?? {},
+        recommendations: payload.recommendations ?? {},
       }).select("id,file_name,file_type,row_count,created_at,analysis_results").single();
       if (insertError) throw insertError;
       setHistory((current) => [data as HistoryRecord, ...current].slice(0, 10));
