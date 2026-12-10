@@ -106,8 +106,12 @@ export function answerCrossSheetQuestion(question: string, sheets: AnalyzedSheet
     net_revenue: /(net revenue|net sales|مبيعات\\s+صافية|ايرادات\\s+صافية)/,
     revenue: /(revenue|sales|مبيعات|ايرادات)/,
   };
-  const metric = summaries.flatMap((summary) => summary.measures.map((measure) => ({ summary, measure })))
-    .filter(({ measure }) => measurePatterns[measureIntent]?.test(clean(measure)) ?? false);
+  const allMeasures = summaries.flatMap((summary) => summary.measures.map((measure) => ({ summary, measure })));
+  const grossNetAmbiguous = measureIntent === "revenue"
+    && allMeasures.some(({ measure }) => measurePatterns.gross_revenue.test(clean(measure)))
+    && allMeasures.some(({ measure }) => measurePatterns.net_revenue.test(clean(measure)));
+  if (grossNetAmbiguous) return { supported: false, text: "Both gross and net revenue columns exist. Specify gross revenue or net revenue; they will not be combined or chosen automatically." };
+  const metric = allMeasures.filter(({ measure }) => measurePatterns[measureIntent]?.test(clean(measure)) ?? false);
   if (!metric.length) return { supported: false, text: "No column explicitly matching the requested measure exists in the related worksheets. A different financial field will not be substituted." };
   const dimensionHint = /(country|nation|بلد|دوله|دولة|الدوله|الدولة)/.test(q) ? "country"
     : /(region|منطقه|منطقة|اقليم|إقليم)/.test(q) ? "region"
