@@ -132,15 +132,15 @@ function AuthPreviewPage() {
           </div>
         </div>
 
-        <p className="text-center text-xs text-muted-foreground lg:text-left">ZYRON · Intelligence Beyond Data</p>
+        <p className="text-center text-xs text-muted-foreground lg:text-left">ZYRON · Company Workspace</p>
       </section>
 
       <aside className="relative hidden overflow-hidden border-l border-border/70 bg-sidebar p-12 lg:flex lg:flex-col lg:justify-between">
         <div className="absolute inset-y-0 right-0 w-1 border-r border-cyan/10" />
         <div className="relative max-w-xl">
-          <p className="text-xs font-medium uppercase tracking-[0.16em] text-cyan">INTELLIGENCE BEYOND DATA</p>
-          <h2 className="mt-6 font-display text-4xl font-semibold leading-tight">A clear line from your data to what happens next.</h2>
-          <p className="mt-4 max-w-lg text-sm leading-7 text-muted-foreground">Your account experience is designed for individual and company workspaces. Each account gets its own private workspace.</p>
+          <p className="text-xs font-medium uppercase tracking-[0.16em] text-cyan">YOUR COMPANY WORKSPACE</p>
+          <h2 className="mt-6 font-display text-4xl font-semibold leading-tight">A clear place to understand your business.</h2>
+          <p className="mt-4 max-w-lg text-sm leading-7 text-muted-foreground">Enter your company figures, run your report, and keep your business records private to your account.</p>
         </div>
         <div className="relative space-y-4 border-t border-border/70 pt-6">
           <div className="flex items-center justify-between text-xs"><span className="text-muted-foreground">Authentication service</span><span className="text-cyan">Connected</span></div>
