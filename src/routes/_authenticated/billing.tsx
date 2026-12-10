@@ -19,6 +19,16 @@ type Usage = {
   trial_ends_at: string | null;
 };
 
+type Plan = {
+  code: "free" | "pro" | "business";
+  name: string;
+  price_egp: number;
+  monthly_analysis_limit: number;
+  max_file_size_bytes: number;
+  trial_days: number;
+  is_active: boolean;
+};
+
 export const Route = createFileRoute("/_authenticated/billing")({
   component: BillingPage,
 });
@@ -29,6 +39,7 @@ function formatSize(bytes: number) {
 
 function BillingPage() {
   const [usage, setUsage] = useState<Usage | null>(null);
+  const [plans, setPlans] = useState<Plan[]>([]);
   const [paymentPhone, setPaymentPhone] = useState("");
   const [transactionReference, setTransactionReference] = useState("");
   const [businessAmount, setBusinessAmount] = useState("");
@@ -41,14 +52,17 @@ function BillingPage() {
   async function load() {
     setLoading(true);
     setError("");
-    const [usageResult, phoneResult] = await Promise.all([
+    const [usageResult, phoneResult, plansResult] = await Promise.all([
       supabase.rpc("get_my_plan_usage"),
       supabase.rpc("get_payment_phone"),
+      supabase.from("plans").select("code,name,price_egp,monthly_analysis_limit,max_file_size_bytes,trial_days,is_active").eq("is_active", true).order("price_egp"),
     ]);
     if (usageResult.error) setError(usageResult.error.message);
     else setUsage(usageResult.data?.[0] ?? null);
     if (phoneResult.error) setError((current) => current || phoneResult.error.message);
     else setPaymentPhone(phoneResult.data ?? "");
+    if (plansResult.error) setError((current) => current || plansResult.error.message);
+    else setPlans((plansResult.data ?? []) as Plan[]);
     setLoading(false);
   }
 
@@ -58,13 +72,16 @@ function BillingPage() {
     setBusy(true); setError(""); setMessage("");
     const { error: trialError } = await supabase.rpc("start_pro_trial");
     if (trialError) setError(trialError.message);
-    else { setMessage("Your 14-day Pro trial is now active."); await load(); }
+    else { setMessage("Your Pro trial is now active."); await load(); }
     setBusy(false);
   }
 
   async function submitPayment() {
     setBusy(true); setError(""); setMessage("");
-    const amount = selectedPlan === "pro" ? 500 : Number(businessAmount);
+    const chosenPlan = plans.find((plan) => plan.code === selectedPlan);
+    const amount = selectedPlan === "business" && (!chosenPlan || Number(chosenPlan.price_egp) === 0)
+      ? Number(businessAmount)
+      : Number(chosenPlan?.price_egp);
     if (!Number.isFinite(amount) || amount <= 0) {
       setError("Enter a valid payment amount.");
       setBusy(false);
@@ -87,6 +104,10 @@ function BillingPage() {
   }
 
   const remaining = usage ? Math.max(0, usage.monthly_limit - usage.analyses_used) : 0;
+  const proPlan = plans.find((plan) => plan.code === "pro");
+  const businessPlan = plans.find((plan) => plan.code === "business");
+  const selectedPlanDetails = plans.find((plan) => plan.code === selectedPlan);
+  const formatPrice = (price: number) => Number(price) > 0 ? `EGP ${Number(price).toLocaleString()}` : "Custom";
 
   return (
     <ZyronShell>
@@ -130,23 +151,19 @@ function BillingPage() {
             <section className="space-y-3">
               <h3 className="text-lg font-semibold">Available plans</h3>
               <div className="grid gap-4 md:grid-cols-3">
-                <Card className="p-5">
-                  <p className="text-sm font-medium">Free</p><p className="mt-2 text-2xl font-semibold">EGP 0</p>
-                  <ul className="mt-4 space-y-2 text-sm text-muted-foreground"><li>10 analyses / month</li><li>10 MB per file</li></ul>
-                  {usage.plan_code === "free" && <Badge className="mt-4">Current plan</Badge>}
-                </Card>
-                <Card className="border-electric/40 p-5">
-                  <p className="text-sm font-medium">Pro</p><p className="mt-2 text-2xl font-semibold">EGP 500 <span className="text-xs font-normal text-muted-foreground">/ month</span></p>
-                  <ul className="mt-4 space-y-2 text-sm text-muted-foreground"><li>150 analyses / month</li><li>50 MB per file</li><li>14-day trial (once per account)</li></ul>
-                  {usage.plan_code === "pro" ? <Badge className="mt-4">Current plan</Badge> : <Button className="mt-4 w-full" variant="outline" onClick={() => { setSelectedPlan("pro"); document.getElementById("payment-request")?.scrollIntoView({ behavior: "smooth" }); }}>Choose Pro</Button>}
-                  {usage.plan_code === "free" && !usage.trial_ends_at && <Button className="mt-2 w-full" onClick={() => void startTrial()} disabled={busy}>Start 14-day trial</Button>}
-                </Card>
-                <Card className="p-5">
-                  <p className="text-sm font-medium">Business</p><p className="mt-2 text-2xl font-semibold">Custom</p>
-                  <ul className="mt-4 space-y-2 text-sm text-muted-foreground"><li>500 analyses / month</li><li>200 MB per file</li><li>Custom commercial pricing</li></ul>
-                  {usage.plan_code === "business" && <Badge className="mt-4">Current plan</Badge>}
-                  <Button className="mt-4 w-full" variant="outline" onClick={() => { setSelectedPlan("business"); document.getElementById("payment-request")?.scrollIntoView({ behavior: "smooth" }); }}>Choose Business</Button>
-                </Card>
+                {plans.map((plan) => (
+                  <Card key={plan.code} className={plan.code === "pro" ? "border-electric/40 p-5" : "p-5"}>
+                    <p className="text-sm font-medium">{plan.name}</p>
+                    <p className="mt-2 text-2xl font-semibold">{formatPrice(plan.price_egp)}{Number(plan.price_egp) > 0 && <span className="text-xs font-normal text-muted-foreground"> / month</span>}</p>
+                    <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
+                      <li>{plan.monthly_analysis_limit.toLocaleString()} analyses / month</li>
+                      <li>{formatSize(plan.max_file_size_bytes)} per file</li>
+                      {plan.trial_days > 0 && <li>{plan.trial_days}-day trial (once per account)</li>}
+                    </ul>
+                    {usage.plan_code === plan.code ? <Badge className="mt-4">Current plan</Badge> : plan.code !== "free" && <Button className="mt-4 w-full" variant="outline" onClick={() => { setSelectedPlan(plan.code as "pro" | "business"); document.getElementById("payment-request")?.scrollIntoView({ behavior: "smooth" }); }}>Choose {plan.name}</Button>}
+                    {plan.code === "pro" && usage.plan_code === "free" && !usage.trial_ends_at && plan.trial_days > 0 && <Button className="mt-2 w-full" onClick={() => void startTrial()} disabled={busy}>Start {plan.trial_days}-day trial</Button>}
+                  </Card>
+                ))}
               </div>
             </section>
 
@@ -160,13 +177,13 @@ function BillingPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="space-y-1 text-sm"><span className="text-muted-foreground">Plan</span>
                   <select className="h-10 w-full rounded-md border border-input bg-background px-3" value={selectedPlan} onChange={(e) => setSelectedPlan(e.target.value as "pro" | "business")}>
-                    <option value="pro">Pro — EGP 500</option><option value="business">Business — custom amount</option>
+                    {plans.filter((plan) => plan.code !== "free").map((plan) => <option key={plan.code} value={plan.code}>{plan.name} — {formatPrice(plan.price_egp)}</option>)}
                   </select>
                 </label>
-                {selectedPlan === "business" && <label className="space-y-1 text-sm"><span className="text-muted-foreground">Agreed amount (EGP)</span><input className="h-10 w-full rounded-md border border-input bg-background px-3" type="number" min="1" value={businessAmount} onChange={(e) => setBusinessAmount(e.target.value)} placeholder="Enter agreed amount" /></label>}
+                {selectedPlanDetails && Number(selectedPlanDetails.price_egp) === 0 && <label className="space-y-1 text-sm"><span className="text-muted-foreground">Agreed amount (EGP)</span><input className="h-10 w-full rounded-md border border-input bg-background px-3" type="number" min="1" value={businessAmount} onChange={(e) => setBusinessAmount(e.target.value)} placeholder="Enter agreed amount" /></label>}
                 <label className="space-y-1 text-sm sm:col-span-2"><span className="text-muted-foreground">Transaction reference</span><input className="h-10 w-full rounded-md border border-input bg-background px-3" value={transactionReference} onChange={(e) => setTransactionReference(e.target.value)} minLength={4} maxLength={120} placeholder="Enter the transfer reference" /></label>
               </div>
-              <Button onClick={() => void submitPayment()} disabled={busy || transactionReference.trim().length < 4 || (selectedPlan === "business" && !businessAmount)}>
+              <Button onClick={() => void submitPayment()} disabled={busy || !selectedPlanDetails || transactionReference.trim().length < 4 || (Number(selectedPlanDetails.price_egp) === 0 && !businessAmount)}>
                 {busy ? <Loader2 className="mr-2 size-4 animate-spin" /> : <CreditCard className="mr-2 size-4" />} Submit payment request
               </Button>
               {message && <p role="status" className="flex items-start gap-2 text-sm text-positive"><CheckCircle2 className="mt-0.5 size-4 shrink-0" />{message}</p>}
