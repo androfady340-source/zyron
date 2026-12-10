@@ -12,7 +12,7 @@ import type { Json } from "@/integrations/supabase/types";
 type OwnerData = {
   metrics: { users: number; workspaces: number; active_subscriptions: number; pending_payments: number; collected_egp: number };
   payment_phone: string | null;
-  users: { id: string; email: string | null; display_name: string; created_at: string; plan_code: string | null; subscription_status: string | null; workspace_count: number }[];
+  users: { id: string; email: string | null; display_name: string; created_at: string; plan_code: string | null; subscription_status: string | null; trial_ends_at: string | null; trial_used_at: string | null; workspace_count: number }[];
   payments: { id: string; user_id: string; email: string; plan_code: string; amount_egp: number; transaction_reference: string; status: string; review_reason: string | null; created_at: string }[];
   audit: { id: number; action: string; entity_type: string; entity_id: string | null; details: Json; created_at: string }[];
   plans: { code: string; name: string; price_egp: number; monthly_analysis_limit: number; max_file_size_bytes: number; trial_days: number; is_active: boolean }[];
@@ -165,12 +165,12 @@ function OwnerPage() {
           <section className="space-y-3">
             <h3 className="text-lg font-semibold">Accounts & subscriptions</h3>
             {data.users.map((user) => <Card key={user.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <div className="min-w-[200px] flex-1"><p className="font-medium">{user.display_name || "Unnamed account"}</p><p className="text-xs text-muted-foreground">{user.email} · {user.workspace_count} workspaces</p><p className="mt-1 text-xs text-muted-foreground">Joined {new Date(user.created_at).toLocaleDateString()} · {user.plan_code ?? "No plan"} / {user.subscription_status ?? "—"}</p></div>
+              <div className="min-w-[200px] flex-1"><p className="font-medium">{user.display_name || "Unnamed account"}</p><p className="text-xs text-muted-foreground">{user.email} · {user.workspace_count} workspaces</p><p className="mt-1 text-xs text-muted-foreground">Joined {new Date(user.created_at).toLocaleDateString()} · {user.plan_code ?? "No plan"} / {user.subscription_status ?? "—"}{user.trial_ends_at ? " · Trial ends " + new Date(user.trial_ends_at).toLocaleDateString() : user.trial_used_at ? " · Trial already used" : ""}</p></div>
               <div className="flex flex-wrap items-center gap-2">
                 <select className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={subscriptionChoices[user.id] ?? `${user.plan_code ?? "free"}:${user.subscription_status === "canceled" ? "canceled" : user.subscription_status === "expired" ? "expired" : "active"}`} onChange={(e) => setSubscriptionChoices((current) => ({...current,[user.id]:e.target.value}))}>{data.plans.map((plan) => <option key={plan.code} value={`${plan.code}:active`}>{plan.name} · Active</option>)}<option value="free:canceled">Canceled</option><option value="free:expired">Expired</option></select>
                 <Button size="sm" variant="outline" onClick={() => void updateSubscription(user.id)} disabled={!!busyId}>Update plan</Button>
                 <input aria-label={`Trial duration in days for ${user.email ?? user.id}`} type="number" min="1" max="90" placeholder="Trial days" value={trialDaysByUser[user.id] ?? ""} onChange={(e) => setTrialDaysByUser((current) => ({...current,[user.id]:e.target.value}))} className="h-9 w-24 rounded-md border border-input bg-background px-2 text-sm" />
-                <Button size="sm" onClick={() => void grantProTrial(user.id)} disabled={!!busyId || user.plan_code !== "free" || user.subscription_status !== "active" || !Number.isInteger(Number(trialDaysByUser[user.id])) || Number(trialDaysByUser[user.id]) < 1 || Number(trialDaysByUser[user.id]) > 90}>
+                <Button size="sm" onClick={() => void grantProTrial(user.id)} disabled={!!busyId || user.plan_code !== "free" || user.subscription_status !== "active" || !!user.trial_used_at || !Number.isInteger(Number(trialDaysByUser[user.id])) || Number(trialDaysByUser[user.id]) < 1 || Number(trialDaysByUser[user.id]) > 90}>
                   {busyId === "trial:" + user.id ? <Loader2 className="size-4 animate-spin" /> : "Grant Pro trial"}
                 </Button>
               </div>
