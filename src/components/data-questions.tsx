@@ -61,7 +61,7 @@ export function DataQuestions({ analysis, sheets = [] }: { analysis: FileAnalysi
       setMessages((previous) => [...previous, {
         question: prompt,
         answer: local.text || "This question needs the AI analyst. Enable AI analysis to send the summarized analysis context to the configured provider.",
-        source: local.supported ? "local" : "unsupported",
+        source: local.supported ? "local" as const : "unsupported" as const,
       }].slice(-20));
     }
     setAsking(false);
